@@ -5,9 +5,10 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 ## Plan de incrementos
 
 ### Incremento 001 — Docs fundacionales, base del repositorio y núcleo financiero
-- **Estado:** `En curso`
-- **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`) con pruebas basadas en propiedades y casos borde.
-- **Requerimientos abordados:** `RF-001`..`RF-004`, `RF-007`..`RF-009`, `RF-013`, `RNF-004`, `RNF-006`.
+- **Estado:** `Hecho (pendiente de PR)`
+- **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`, `index.ts`) con 25 pruebas en verde basadas en propiedades y casos borde.
+- **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`..`RF-014` (núcleo determinista), `RNF-004`, `RNF-006`.
+- **Seguimientos menores para próximos incrementos:** redondeo decimal de `1.005` en `toMinorUnits`, utilidades compartidas de fechas ISO entre `ledger.ts` y `planning.ts`, resguardo ante `debt.id` duplicados en `computeDebtPayoffPlan` y soporte para notación abreviada `,50` en `parseQuickEntry`.
 
 ### Incremento 002 — Interfaz Bubble, 5 vistas y persistencia offline-first
 - **Estado:** `Pendiente`
