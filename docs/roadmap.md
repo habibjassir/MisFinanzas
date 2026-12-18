@@ -11,14 +11,15 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Seguimientos menores para próximos incrementos:** redondeo decimal de `1.005` en `toMinorUnits`, utilidades compartidas de fechas ISO entre `ledger.ts` y `planning.ts`, resguardo ante `debt.id` duplicados en `computeDebtPayoffPlan` y soporte para notación abreviada `,50` en `parseQuickEntry`.
 
 ### Incremento 002 — Interfaz Bubble, 5 vistas y persistencia offline-first
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho (pendiente de PR)`
 - **Alcance:**
   - Sistema visual Bubble con acabados **Papel Cálido** (por defecto) y **Luminoso**, en Claro y Oscuro.
   - Internacionalización bilingüe `ES`/`EN` con prueba de paridad exacta de claves.
-  - 5 vistas: Inicio (tarjetas pastel + calculadora modal + captura en una línea), Calendario mensual, Cuentas e inversiones (con botón **Cuadrar saldo**), Presupuesto (anillo y metas) y Gráficos.
+  - 5 vistas: Inicio (tarjetas pastel + calculadora modal + captura en una línea), Calendario mensual, Cuentas e inversiones (con botón **Cuadrar saldo**), Presupuesto (anillo y metas) y Gráficos, más Ajustes.
   - Tour guiado inicial con datos de ejemplo borrables en 1 clic.
-  - Persistencia offline-first en IndexedDB y Service Worker PWA instalable en Android, iOS (Safari) y escritorio.
+  - Persistencia offline-first en IndexedDB (Dexie) y Service Worker PWA instalable en Android, iOS (Safari) y escritorio.
 - **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`, `RF-013`, `RF-015`..`RF-017`, `RF-021`, `RF-022`, `RNF-001`..`RNF-003`.
+- **Seguimientos menores para próximos incrementos:** alinear claves `categories.*` de `src/storage/seed.ts` hacia `cat.*` (actualmente normalizadas al mostrar en `src/App.tsx`), formularios de alta de compras a cuotas y reglas recurrentes, y gráfico histórico de patrimonio neto.
 
 ### Incremento 003 — Sincronización híbrida opcional con Supabase, importación y exportación
 - **Estado:** `Pendiente`
