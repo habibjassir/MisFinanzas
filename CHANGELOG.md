@@ -14,3 +14,10 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
   - Calculadora aritmética segura y lectura de captura rápida en español e inglés.
   - Cálculo de saldos por cuenta, transferencias internas sin doble conteo, ajuste para cuadre de saldo, estados de cuenta de tarjetas (fecha de corte, pago sin intereses y cupo disponible) y patrimonio consolidado marcando valores estimados.
   - Generación de movimientos recurrentes, *Disponible real*, tasa de ahorro, meses de fondo de emergencia, proyección de metas de ahorro y simulación de pago de deudas (**avalancha** y **bola de nieve**).
+- Interfaz Bubble offline-first y PWA instalable:
+  - 5 vistas principales (Inicio, Calendario, Cuentas, Presupuesto y Gráficos) más Ajustes, con navegación adaptable en escritorio y móvil.
+  - Dos acabados visuales (**Papel cálido** y **Luminoso**), cada uno en modo claro y oscuro, con idioma bilingüe español/inglés (`ES`/`EN`).
+  - Registro por tarjetas de categoría con calculadora integrada y captura rápida en una sola línea con vista previa antes de confirmar.
+  - Soporte para `COP`, `USD`, `EUR`, `MXN` y monedas personalizadas, conciliación de saldos y distinción visual de cifras estimadas (`~`).
+  - Tour guiado inicial con datos de ejemplo borrables en un solo clic.
+  - Persistencia local en IndexedDB y funcionamiento sin conexión mediante Service Worker y manifiesto PWA.
