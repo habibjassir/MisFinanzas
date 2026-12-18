@@ -5,6 +5,7 @@ coverage/
 .proofstack/
 .env
 .env.*
+!.env.example
 *.local
 .DS_Store
 Thumbs.db

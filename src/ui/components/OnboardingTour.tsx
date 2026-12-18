@@ -41,10 +41,11 @@ export function OnboardingTour({
 
   useEffect(() => {
     if (open) {
+      dialogRef.current?.focus();
+    } else {
       setStepIndex(0);
       setSubmitting(false);
       setCompleteError(null);
-      dialogRef.current?.focus();
     }
   }, [open]);
 

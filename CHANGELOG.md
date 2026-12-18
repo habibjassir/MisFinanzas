@@ -21,3 +21,8 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
   - Soporte para `COP`, `USD`, `EUR`, `MXN` y monedas personalizadas, conciliación de saldos y distinción visual de cifras estimadas (`~`).
   - Tour guiado inicial con datos de ejemplo borrables en un solo clic.
   - Persistencia local en IndexedDB y funcionamiento sin conexión mediante Service Worker y manifiesto PWA.
+- Respaldo, importación de extractos, sincronización opcional y formularios base:
+  - Formularios para crear cuentas nuevas (incluyendo tarjetas de crédito y monedas disponibles), registrar transferencias internas entre cuentas (con soporte multi-moneda) y agregar metas de ahorro desde Presupuesto.
+  - Importador de extractos bancarios en `CSV`, `Excel` (`.xlsx`) y `PDF` (o texto `CSV` pegado) con vista previa, detección de duplicados y sugerencia automática de categoría.
+  - Exportación de respaldos completos en `JSON` y de movimientos en `CSV` (compatible con hojas de cálculo), además de restauración validada desde `JSON` con confirmación previa.
+  - Panel opcional de sincronización en la nube con Supabase (modo 100% local cuando no está configurado) y esquema SQL con aislamiento por propietario mediante RLS.

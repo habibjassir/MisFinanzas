@@ -55,13 +55,13 @@ describe('App integration flows', () => {
     expect(within(dialog).getByText('Control diario en una pantalla')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
-    expect(within(dialog).getByText('Registro rápido en texto libre')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Registro rápido en texto libre')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
-    expect(within(dialog).getByText('Cuentas y patrimonio claros')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Cuentas y patrimonio claros')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Siguiente' }));
-    expect(within(dialog).getByText('Todo permanece en tu dispositivo')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Todo permanece en tu dispositivo')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Explorar con ejemplos' }));
 
@@ -359,5 +359,193 @@ describe('App integration flows', () => {
 
     const saved = await repo.loadSnapshot();
     expect(saved.transactions.some((tx) => tx.description === 'Regalos de fin de año')).toBe(false);
+  });
+
+  it('clears sample data via onboarding tour, then creates a COP account from AccountsView empty state', async () => {
+    const repo = createMemoryRepository(createSampleSnapshot());
+    render(<App repository={repo} />);
+
+    const tourDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(tourDialog).getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(within(tourDialog).getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(within(tourDialog).getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(within(tourDialog).getByRole('button', { name: 'Empezar en limpio' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const accountsButtons = screen.getAllByRole('button', { name: 'Cuentas' });
+    fireEvent.click(accountsButtons[0]!);
+
+    expect(await screen.findByText('No hay cuentas en este grupo.')).toBeInTheDocument();
+
+    const addButtons = screen.getAllByRole('button', { name: 'Agregar cuenta' });
+    fireEvent.click(addButtons[addButtons.length - 1]!);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Nueva cuenta' })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la cuenta'), {
+      target: { value: 'Cuenta Principal COP' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Saldo inicial'), {
+      target: { value: '1500000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cuenta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(await screen.findByText('Cuenta Principal COP')).toBeInTheDocument();
+    const saved = await repo.loadSnapshot();
+    expect(saved.accounts).toHaveLength(1);
+    expect(saved.accounts[0]?.currency).toBe('COP');
+    expect(saved.accounts[0]?.initialBalanceMinor).toBe(1500000);
+  });
+
+  it('records an internal transfer via TransferModal and verifies it persists in Calendar', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+
+    const accountsButtons = screen.getAllByRole('button', { name: 'Cuentas' });
+    fireEvent.click(accountsButtons[0]!);
+
+    const transferBtn = await screen.findByRole('button', { name: 'Transferir' });
+    fireEvent.click(transferBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Nueva transferencia' })).toBeInTheDocument();
+
+    const amountInput = within(dialog).getByLabelText(/Importe de origen/i);
+    fireEvent.change(amountInput, { target: { value: '300000' } });
+
+    const noteInput = within(dialog).getByLabelText('Nota');
+    fireEvent.change(noteInput, { target: { value: 'Traspaso ahorro prueba' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar transferencia' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const saved = await repo.loadSnapshot();
+    const transferTx = saved.transactions.find((tx) => tx.description === 'Traspaso ahorro prueba');
+    expect(transferTx).toBeDefined();
+    expect(transferTx?.kind).toBe('transfer');
+    expect(transferTx?.amount.minorUnits).toBe(300000);
+
+    const calendarButtons = screen.getAllByRole('button', { name: 'Calendario' });
+    fireEvent.click(calendarButtons[0]!);
+
+    expect(await screen.findByText('Traspaso ahorro prueba')).toBeInTheDocument();
+  });
+
+  it('adds a new savings goal from BudgetView via AddGoalModal', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+
+    const budgetButtons = screen.getAllByRole('button', { name: 'Presupuesto' });
+    fireEvent.click(budgetButtons[0]!);
+
+    const addGoalBtn = await screen.findByRole('button', { name: 'Agregar meta' });
+    fireEvent.click(addGoalBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Nueva meta de ahorro' })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la meta'), {
+      target: { value: 'Reserva escolar' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Monto objetivo'), {
+      target: { value: '5000000' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Ahorro actual'), {
+      target: { value: '1000000' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Aporte mensual estimado'), {
+      target: { value: '500000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar meta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(await screen.findByText('Reserva escolar')).toBeInTheDocument();
+    const saved = await repo.loadSnapshot();
+    const addedGoal = saved.goals.find((goal) => goal.name === 'Reserva escolar');
+    expect(addedGoal).toBeDefined();
+    expect(addedGoal?.targetMinor).toBe(5000000);
+    expect(addedGoal?.currentMinor).toBe(1000000);
+    expect(addedGoal?.monthlyContributionMinor).toBe(500000);
+  });
+
+  it('previews pasted CSV in ImportStatementModal, detects duplicates, and imports only new rows', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    const initialCount = (await repo.loadSnapshot()).transactions.length;
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+
+    const settingsButtons = screen.getAllByRole('button', { name: 'Ajustes' });
+    fireEvent.click(settingsButtons[0]!);
+
+    const importBtn = await screen.findByRole('button', { name: 'Importar extracto' });
+    fireEvent.click(importBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Importar extracto' })).toBeInTheDocument();
+
+    const csvText = [
+      'fecha,descripcion,importe',
+      '2026-12-01,Arriendo apartamento,-2200000',
+      '2026-12-18,Cafe esquina,-12000',
+    ].join('\n');
+
+    fireEvent.change(within(dialog).getByLabelText('O pega texto CSV directamente'), {
+      target: { value: csvText },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Previsualizar' }));
+
+    expect(await within(dialog).findByText('1 nuevos')).toBeInTheDocument();
+    expect(within(dialog).getByText('1 duplicados')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Importar 1 movimientos' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const saved = await repo.loadSnapshot();
+    expect(saved.transactions).toHaveLength(initialCount + 1);
+    const imported = saved.transactions.find((tx) => tx.description === 'Cafe esquina');
+    expect(imported).toBeDefined();
+    expect(imported?.kind).toBe('expense');
+    expect(imported?.amount.minorUnits).toBe(12000);
+  });
+
+  it('shows calm local-only cloud sync notice in SettingsView when Supabase env vars are absent', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+
+    const settingsButtons = screen.getAllByRole('button', { name: 'Ajustes' });
+    fireEvent.click(settingsButtons[0]!);
+
+    expect(await screen.findByRole('heading', { name: 'Sincronización en la nube' })).toBeInTheDocument();
+    expect(screen.getByText('Sincronización desactivada')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Este entorno funciona solo en local porque la conexión en la nube no está configurada.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Correo electrónico')).not.toBeInTheDocument();
   });
 });
