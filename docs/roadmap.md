@@ -1,0 +1,47 @@
+# Roadmap
+
+Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños, verificables y documentados.
+
+## Plan de incrementos
+
+### Incremento 001 — Docs fundacionales, base del repositorio y núcleo financiero
+- **Estado:** `En curso`
+- **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`) con pruebas basadas en propiedades y casos borde.
+- **Requerimientos abordados:** `RF-001`..`RF-004`, `RF-007`..`RF-009`, `RF-013`, `RNF-004`, `RNF-006`.
+
+### Incremento 002 — Interfaz Bubble, 5 vistas y persistencia offline-first
+- **Estado:** `Pendiente`
+- **Alcance:**
+  - Sistema visual Bubble con acabados **Papel Cálido** (por defecto) y **Luminoso**, en Claro y Oscuro.
+  - Internacionalización bilingüe `ES`/`EN` con prueba de paridad exacta de claves.
+  - 5 vistas: Inicio (tarjetas pastel + calculadora modal + captura en una línea), Calendario mensual, Cuentas e inversiones (con botón **Cuadrar saldo**), Presupuesto (anillo y metas) y Gráficos.
+  - Tour guiado inicial con datos de ejemplo borrables en 1 clic.
+  - Persistencia offline-first en IndexedDB y Service Worker PWA instalable en Android, iOS (Safari) y escritorio.
+- **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`, `RF-013`, `RF-015`..`RF-017`, `RF-021`, `RF-022`, `RNF-001`..`RNF-003`.
+
+### Incremento 003 — Sincronización híbrida opcional con Supabase, importación y exportación
+- **Estado:** `Pendiente`
+- **Alcance:**
+  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id`.
+  - Cola de sincronización offline y resolución determinista de conflictos.
+  - Importador de extractos `CSV`, `Excel` y `PDF` con vista previa, detección de duplicados y auto-categorización.
+  - Exportación e importación de respaldo abierto en `JSON` y `CSV`.
+- **Requerimientos abordados:** `RF-011`, `RF-018`..`RF-020`.
+
+### Incremento 004 — Planificador de deudas, inversiones avanzadas y Capacitor Android
+- **Estado:** `Pendiente`
+- **Alcance:**
+  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con proyecciones marcadas como `Estimado`.
+  - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers.
+  - Integración de Capacitor y workflow bajo demanda en GitHub Actions para generar `.aab`/`.apk` destinados a Google Play Store.
+- **Requerimientos abordados:** `RF-014`, `RF-023`, `RNF-005`.
+
+## Fuera de alcance actual
+
+| Elemento | Motivo de exclusión |
+| --- | --- |
+| Conexión bancaria automática (open banking) | Implica costos de agregadores, mantenimiento por país y riesgos de seguridad incompatibles con una herramienta familiar sin fines comerciales. |
+| Espacios o cuentas compartidas entre familiares | Se prioriza la privacidad absoluta: cada persona mantiene un espacio 100% independiente protegido por RLS. |
+| App nativa iOS en App Store | Exige cuota anual del programa de desarrolladores de Apple; la PWA instalada desde Safari cubre iOS a costo `$0` y con soporte offline completo. |
+| Asesoría financiera o fiscal automatizada | Fuera del propósito de organización y visibilidad personal de **MisFinanzas**. |
+| Facturación, planes de pago o monetización | Proyecto estrictamente personal y familiar sin plan comercial. |
