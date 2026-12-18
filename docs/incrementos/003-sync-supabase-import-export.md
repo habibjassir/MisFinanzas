@@ -1,6 +1,6 @@
 # Incremento 003: Sincronización híbrida con Supabase, importación/exportación y CRUD base
 
-- **Estado:** En curso
+- **Estado:** Hecho (pendiente de PR)
 - **Rama:** `feature/003-sync-supabase-import-export`
 - **PR:** Pendiente
 - **Fecha:** 2026-12-18
@@ -64,7 +64,33 @@ Incorporar respaldo y sincronización opcionales en la nube mediante Supabase co
 - Validación manual del aislamiento RLS en una instancia de Supabase con dos cuentas independientes antes del cierre del incremento.
 
 ## Implementación
-- Pendiente de completar en las siguientes unidades de trabajo del Incremento 003.
+
+### Módulos creados e integrados
+- **Esquema y configuración opcional:** `supabase/migrations/0001_initial_schema.sql` (9 tablas con `bigint`, claves compuestas por `owner_id`, restricciones `check`, índices B-tree y políticas RLS `to authenticated`) y `.env.example`.
+- **Sincronización híbrida offline-first (`src/sync/`):** `contracts.ts`, `conflict.ts` (resolución determinista LWW con lápidas y desempate estable, verificada como `SEALED` mediante pruebas basadas en propiedades), `supabaseClient.ts` (cliente perezoso opcional usando únicamente la clave publicable) y `syncEngine.ts` (transporte Supabase y ciclo bidireccional que conserva `syncOutbox` ante fallos).
+- **Importación y exportación (`src/importExport/`):** `contracts.ts`, `codec.ts` (parseo RFC-4180 de `CSV`, huella determinista de duplicados, auto-categorización ES/EN, normalización de fechas/montos, parseo de líneas PDF, respaldo/restauración `JSON` v1 validada y exportación `CSV` con neutralización de fórmulas; verificado como `SEALED`) y `fileReaders.ts` (carga perezosa de `read-excel-file` y `pdfjs-dist`).
+- **Modales CRUD base (`src/ui/components/`):** `AddAccountModal.tsx`, `TransferModal.tsx`, `AddGoalModal.tsx` e `ImportStatementModal.tsx`, todos con objetivos táctiles mínimos de `44px`, cierre con `Escape` y mensajes accesibles (`role="alert"`).
+- **Integración en vistas y raíz:**
+  - `src/ui/views/AccountsView.tsx`: acciones `+ Agregar cuenta` y `Transferir` (deshabilitada con aviso cuando hay menos de 2 cuentas) en cabecera y estado vacío.
+  - `src/ui/views/BudgetView.tsx`: acción `Agregar meta` en cabecera de metas y en el estado vacío.
+  - `src/ui/views/SettingsView.tsx`: tarjetas **Respaldo e importación** (importar extracto, exportar `JSON`/`CSV` y restaurar `JSON` con confirmación previa) y **Sincronización en la nube** (modo local tranquilo cuando faltan variables de entorno o acceso/sincronización opcional cuando están configuradas).
+  - `src/App.tsx`: estado y cableado de los 4 modales, descargas `Blob` de respaldos, validación de restauración y acceso opcional a Supabase sin llamadas de red cuando no está configurado.
+
+### Seguimientos detectados
+- **Ambigüedad de coma simple en monedas sin decimales:** registrar como mejora futura la interpretación de montos con una sola coma y tres dígitos finales (por ejemplo `"48,500"`) cuando `decimals === 0` (`COP`), hoy tratados como separador decimal por `splitIntAndFrac` en `src/importExport/codec.ts`.
+- **Verificación remota pendiente:** la prueba de extremo a extremo y el aislamiento RLS entre dos cuentas independientes contra un proyecto Supabase en vivo quedan pendientes para el entorno con credenciales de pruebas.
+- **Edición y borrado en interfaz:** quedan para incrementos posteriores la edición/eliminación de cuentas y metas existentes y el editor visual de reglas de auto-categorización.
+
+### Verificación local
+- `npm run verify` (`typecheck` + `test` + `build`): `exit 0` (11 suites, 89 pruebas aprobadas).
+  - Suites cubiertas: `money.laws` (12), `ledger.laws` (7), `planning.laws` (6), `domain.edge-cases` (4), `parity` (6), `repository` (8), `dexie` (7), `conflict.laws` (8), `syncEngine` (7), `codec.laws` (9) y `app` (15).
+- Chunks generados por Vite (con carga perezosa para importación de extractos y precache PWA de 9 entradas):
+  - `dist/assets/index-CEvUhf6Q.js`: `815.94 kB` (gzip `225.32 kB`)
+  - `dist/assets/pdf-DnloWjiT.js`: `451.89 kB` (gzip `135.88 kB`) — `pdfjs-dist` perezoso
+  - `dist/assets/browser-BANqPgpY.js`: `67.56 kB` (gzip `20.25 kB`) — `read-excel-file` perezoso
+  - `dist/assets/pdf.worker-CORpI1nH.mjs`: `2,248.83 kB` — worker de PDF fuera del precache principal
+  - `dist/assets/index-C88i8Cfj.css`: `32.59 kB` (gzip `7.42 kB`)
+- Verificación móvil en navegador (`390×844`): completada sin errores de consola ni desbordamiento horizontal (tour con **Empezar en limpio**, alta de `Cuenta nómina` y `Efectivo` en `COP`, transferencia de `$100.000`, aviso local de sincronización en la nube e importación `CSV` con detección `1 nuevos · 1 duplicados` dejando `Cuenta nómina` en `$4.815.000` y `Efectivo` en `$300.000`).
 
 ## Cómo probarlo
 1. Copiar `.env.example` a `.env.local` solo si se desea probar sincronización con un proyecto propio de Supabase; sin ese archivo la app inicia en modo 100% local.

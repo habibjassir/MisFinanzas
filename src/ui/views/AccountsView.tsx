@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   AlertCircle,
+  ArrowLeftRight,
   CreditCard,
   Landmark,
   Plus,
@@ -32,6 +33,8 @@ export interface AccountsViewProps {
   yearMonth: string;
   onReconcileAccount: (account: Account, balance: Money) => void;
   onOpenAddCurrency: () => void;
+  onOpenAddAccount: () => void;
+  onOpenTransfer: () => void;
 }
 
 interface AccountGroupSpec {
@@ -69,6 +72,8 @@ export function AccountsView({
   yearMonth,
   onReconcileAccount,
   onOpenAddCurrency,
+  onOpenAddAccount,
+  onOpenTransfer,
 }: AccountsViewProps) {
   const t = useMemo(() => getTranslator(snapshot.preferences.locale), [snapshot.preferences.locale]);
   const intlLocale = snapshot.preferences.locale === 'es' ? 'es-CO' : 'en-US';
@@ -175,20 +180,46 @@ export function AccountsView({
         <h2 className="text-lg font-semibold tracking-tight" style={{ color: 'var(--app-text)' }}>
           {t('nav.accounts')}
         </h2>
-        <button
-          type="button"
-          onClick={onOpenAddCurrency}
-          className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium"
-          style={{
-            backgroundColor: 'var(--app-card)',
-            borderColor: 'var(--app-border)',
-            color: 'var(--app-text)',
-            boxShadow: 'var(--app-tile-shadow)',
-          }}
-        >
-          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{t('acc.addCurrencyBtn')}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenAddAccount}
+            className="app-focus btn-accent inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('acc.addAccountBtn')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenTransfer}
+            disabled={snapshot.accounts.length < 2}
+            title={snapshot.accounts.length < 2 ? t('tr.needTwoAccounts') : undefined}
+            className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+            style={{
+              backgroundColor: 'var(--app-card)',
+              borderColor: 'var(--app-border)',
+              color: 'var(--app-text)',
+              boxShadow: 'var(--app-tile-shadow)',
+            }}
+          >
+            <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('acc.transferBtn')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAddCurrency}
+            className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium"
+            style={{
+              backgroundColor: 'var(--app-card)',
+              borderColor: 'var(--app-border)',
+              color: 'var(--app-text)',
+              boxShadow: 'var(--app-tile-shadow)',
+            }}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('acc.addCurrencyBtn')}</span>
+          </button>
+        </div>
       </div>
 
       {/* Net worth hero card */}
@@ -248,16 +279,24 @@ export function AccountsView({
       {/* Empty state or grouped account lists */}
       {snapshot.accounts.length === 0 || groups.length === 0 ? (
         <section
-          className="bubble-card flex flex-col items-center justify-center px-6 py-12 text-center"
+          className="bubble-card flex flex-col items-center justify-center gap-4 px-6 py-12 text-center"
           style={{ color: 'var(--app-sec)' }}
         >
           <span
-            className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl"
+            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
             style={{ backgroundColor: 'var(--app-elevated)', color: 'var(--app-muted)' }}
           >
             <Wallet className="h-6 w-6" aria-hidden="true" />
           </span>
           <p className="text-sm font-medium">{t('acc.empty')}</p>
+          <button
+            type="button"
+            onClick={onOpenAddAccount}
+            className="app-focus btn-accent inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t('acc.addAccountBtn')}</span>
+          </button>
         </section>
       ) : (
         <div className="space-y-4">

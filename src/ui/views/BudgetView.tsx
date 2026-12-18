@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Pencil, ShieldCheck, Target, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Pencil, Plus, ShieldCheck, Target, X } from 'lucide-react';
 import {
   computeAccountBalances,
   computeFinancialMetrics,
@@ -22,6 +22,7 @@ export interface BudgetViewProps {
   snapshot: FinanceSnapshot;
   yearMonth: string;
   onUpdateCategoryBudget: (category: CategoryDef) => Promise<void>;
+  onOpenAddGoal: () => void;
 }
 
 const KNOWN_CATEGORY_KEYS: Readonly<Record<string, TranslationKey>> = {
@@ -82,6 +83,7 @@ export function BudgetView({
   snapshot,
   yearMonth,
   onUpdateCategoryBudget,
+  onOpenAddGoal,
 }: BudgetViewProps) {
   const t = useMemo(() => getTranslator(snapshot.preferences.locale), [snapshot.preferences.locale]);
   const intlLocale = snapshot.preferences.locale === 'es' ? 'es-CO' : 'en-US';
@@ -656,13 +658,23 @@ export function BudgetView({
       {/* Goals & Emergency Fund section */}
       {showGoals && (
         <section aria-labelledby="bud-goals-heading" className="space-y-4">
-          <h3
-            id="bud-goals-heading"
-            className="text-base font-semibold tracking-tight"
-            style={{ color: 'var(--app-text)' }}
-          >
-            {t('bud.goalsTitle')}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3
+              id="bud-goals-heading"
+              className="text-base font-semibold tracking-tight"
+              style={{ color: 'var(--app-text)' }}
+            >
+              {t('bud.goalsTitle')}
+            </h3>
+            <button
+              type="button"
+              onClick={onOpenAddGoal}
+              className="app-focus btn-accent inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('bud.addGoalBtn')}</span>
+            </button>
+          </div>
 
           {/* Emergency fund card */}
           <div className="bubble-card flex flex-wrap items-center justify-between gap-4 p-5">
@@ -704,11 +716,24 @@ export function BudgetView({
           {/* Savings goals list */}
           {snapshot.goals.length === 0 ? (
             <div
-              className="bubble-card flex flex-col items-center justify-center px-6 py-10 text-center"
+              className="bubble-card flex flex-col items-center justify-center gap-3 px-6 py-10 text-center"
               style={{ color: 'var(--app-sec)' }}
             >
-              <Target className="mb-2 h-6 w-6" style={{ color: 'var(--app-muted)' }} aria-hidden="true" />
+              <Target className="h-6 w-6" style={{ color: 'var(--app-muted)' }} aria-hidden="true" />
               <p className="text-sm font-medium">{t('bud.noGoals')}</p>
+              <button
+                type="button"
+                onClick={onOpenAddGoal}
+                className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold"
+                style={{
+                  backgroundColor: 'var(--app-elevated)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
+                }}
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('bud.addGoalBtn')}</span>
+              </button>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">

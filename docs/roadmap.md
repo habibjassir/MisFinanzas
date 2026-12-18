@@ -22,13 +22,15 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Seguimientos menores para próximos incrementos:** alinear claves `categories.*` de `src/storage/seed.ts` hacia `cat.*` (actualmente normalizadas al mostrar en `src/App.tsx`), formularios de alta de compras a cuotas y reglas recurrentes, y gráfico histórico de patrimonio neto.
 
 ### Incremento 003 — Sincronización híbrida opcional con Supabase, importación y exportación
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho (pendiente de PR)`
 - **Alcance:**
-  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id`.
-  - Cola de sincronización offline y resolución determinista de conflictos.
-  - Importador de extractos `CSV`, `Excel` y `PDF` con vista previa, detección de duplicados y auto-categorización.
-  - Exportación e importación de respaldo abierto en `JSON` y `CSV`.
-- **Requerimientos abordados:** `RF-011`, `RF-018`..`RF-020`.
+  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id` (`supabase/migrations/0001_initial_schema.sql`, pendiente validación contra proyecto en vivo).
+  - Cola de sincronización offline y resolución determinista de conflictos LWW con lápidas (`src/sync/`).
+  - Importador de extractos `CSV`, `Excel` (`read-excel-file`) y `PDF` (`pdfjs-dist`) con carga perezosa, vista previa, detección de duplicados y auto-categorización ES/EN (`src/importExport/`).
+  - Exportación e importación de respaldo abierto en `JSON` y `CSV` con confirmación previa.
+  - Modales base para agregar cuentas, registrar transferencias internas (incluyendo multi-moneda) y crear metas de ahorro.
+- **Requerimientos abordados:** `RF-004`, `RF-007`, `RF-011`, `RF-012`, `RF-018`..`RF-020`.
+- **Seguimientos menores para próximos incrementos:** ambigüedad de coma simple (`"48,500"`) cuando `decimals === 0`, verificación remota RLS con dos cuentas independientes en Supabase, edición/eliminación de cuentas y metas en interfaz y editor visual de reglas de auto-categorización.
 
 ### Incremento 004 — Planificador de deudas, inversiones avanzadas y Capacitor Android
 - **Estado:** `Pendiente`

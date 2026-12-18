@@ -4,20 +4,40 @@ import type {
   CurrencyDef,
   ExchangeRateTable,
   Money,
+  SavingsGoal,
   Transaction,
 } from './domain/index.js';
+import { getTranslator } from './i18n/index.js';
+import {
+  exportSnapshotToJson,
+  exportTransactionsToCsv,
+  importSnapshotFromJson,
+} from './importExport/codec.js';
 import { createDexieRepository, type FinanceRepository } from './storage/repository.js';
 import type {
   AppPreferences,
   CategoryDef,
   FinanceSnapshot,
 } from './storage/types.js';
+import {
+  getActiveOwnerId,
+  getSupabaseClient,
+  isCloudConfigured,
+  signInWithEmail,
+  signOutCloud,
+  signUpWithEmail,
+} from './sync/supabaseClient.js';
+import { createSupabaseTransport, runCloudSync } from './sync/syncEngine.js';
 import { AppShell, type AppTab } from './ui/AppShell.js';
+import { AddAccountModal } from './ui/components/AddAccountModal.js';
 import { AddCurrencyModal } from './ui/components/AddCurrencyModal.js';
+import { AddGoalModal } from './ui/components/AddGoalModal.js';
 import { CalculatorModal } from './ui/components/CalculatorModal.js';
+import { ImportStatementModal } from './ui/components/ImportStatementModal.js';
 import { OnboardingTour } from './ui/components/OnboardingTour.js';
 import { QuickEntryModal } from './ui/components/QuickEntryModal.js';
 import { ReconcileModal } from './ui/components/ReconcileModal.js';
+import { TransferModal } from './ui/components/TransferModal.js';
 import { AccountsView } from './ui/views/AccountsView.js';
 import { BudgetView } from './ui/views/BudgetView.js';
 import { CalendarView } from './ui/views/CalendarView.js';
@@ -40,6 +60,18 @@ function computeDefaultDate(yearMonth: string): string {
     return isoToday;
   }
   return `${yearMonth}-16`;
+}
+
+function triggerTextDownload(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 function LoadingSkeleton() {
@@ -116,7 +148,15 @@ export function App({ repository }: AppProps) {
     balance: Money;
   } | null>(null);
   const [addCurrencyOpen, setAddCurrencyOpen] = useState(false);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [addGoalOpen, setAddGoalOpen] = useState(false);
+  const [importStatementOpen, setImportStatementOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+
+  const cloudConfigured = useMemo(() => isCloudConfigured(), []);
+  const [cloudEmail, setCloudEmail] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const refreshState = useCallback(async (): Promise<FinanceSnapshot> => {
     const [nextSnapshot, nextOutbox] = await Promise.all([
@@ -144,6 +184,28 @@ export function App({ repository }: AppProps) {
       cancelled = true;
     };
   }, [repo]);
+
+  useEffect(() => {
+    if (!cloudConfigured) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (client === null) {
+      return;
+    }
+    let cancelled = false;
+    void client.auth.getUser().then(({ data, error }) => {
+      if (cancelled || error !== null || data.user === null) {
+        return;
+      }
+      setCloudEmail(data.user.email ?? data.user.id);
+    }).catch(() => {
+      // Offline startup stays silently usable in local-first mode.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudConfigured]);
 
   useEffect(() => {
     if (!snapshot) {
@@ -201,6 +263,140 @@ export function App({ repository }: AppProps) {
     },
     [repo, refreshState],
   );
+
+  const handleSaveAccount = useCallback(
+    async (account: Account): Promise<void> => {
+      await repo.upsertAccount(account);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleSaveGoal = useCallback(
+    async (goal: SavingsGoal): Promise<void> => {
+      await repo.upsertGoal(goal);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleImportTransactions = useCallback(
+    async (txs: readonly Transaction[]): Promise<void> => {
+      await repo.importTransactions(txs);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleExportJson = useCallback((): void => {
+    if (!snapshot) return;
+    const now = new Date();
+    const datePart = now.toISOString().slice(0, 10);
+    const jsonText = exportSnapshotToJson(snapshot, now.toISOString());
+    triggerTextDownload(
+      `misfinanzas-backup-${datePart}.json`,
+      jsonText,
+      'application/json;charset=utf-8',
+    );
+  }, [snapshot]);
+
+  const handleExportCsv = useCallback((): void => {
+    if (!snapshot) return;
+    const datePart = new Date().toISOString().slice(0, 10);
+    const csvText = exportTransactionsToCsv(
+      snapshot.transactions,
+      snapshot.accounts,
+      snapshot.currencies,
+    );
+    triggerTextDownload(
+      `misfinanzas-transactions-${datePart}.csv`,
+      csvText,
+      'text/csv;charset=utf-8',
+    );
+  }, [snapshot]);
+
+  const handleRestoreJson = useCallback(
+    async (jsonText: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const parsed = importSnapshotFromJson(jsonText);
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error };
+      }
+      await repo.replaceSnapshot(parsed.snapshot);
+      await refreshState();
+      return { ok: true };
+    },
+    [repo, refreshState],
+  );
+
+  const handleSignInCloud = useCallback(
+    async (
+      email: string,
+      password: string,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const res = await signInWithEmail(email, password);
+      if (!res.ok) {
+        return { ok: false, error: res.error };
+      }
+      if (!('hasSession' in res && res.hasSession === true)) {
+        const locale = snapshot?.preferences.locale ?? 'es';
+        return { ok: false, error: getTranslator(locale)('sync.syncError') };
+      }
+      setCloudEmail(res.email ?? email);
+      return { ok: true };
+    },
+    [snapshot?.preferences.locale],
+  );
+
+  const handleSignUpCloud = useCallback(
+    async (
+      email: string,
+      password: string,
+    ): Promise<{ ok: true; message?: string } | { ok: false; error: string }> => {
+      const res = await signUpWithEmail(email, password);
+      if (!res.ok) {
+        return { ok: false, error: res.error };
+      }
+      const hasSession = 'hasSession' in res && res.hasSession === true;
+      if (!hasSession) {
+        const locale = snapshot?.preferences.locale ?? 'es';
+        return {
+          ok: true,
+          message: getTranslator(locale)('sync.confirmEmail'),
+        };
+      }
+      setCloudEmail(res.email ?? email);
+      return { ok: true };
+    },
+    [snapshot?.preferences.locale],
+  );
+
+  const handleSignOutCloud = useCallback(async (): Promise<void> => {
+    await signOutCloud();
+    setCloudEmail(null);
+  }, []);
+
+  const handleSyncNow = useCallback(async (): Promise<
+    { ok: true; message: string } | { ok: false; error: string }
+  > => {
+    if (!cloudConfigured) {
+      return { ok: false, error: 'Cloud sync is not configured.' };
+    }
+    const client = getSupabaseClient();
+    const ownerId = await getActiveOwnerId();
+    if (client === null || ownerId === null) {
+      const locale = snapshot?.preferences.locale ?? 'es';
+      return { ok: false, error: getTranslator(locale)('sync.syncError') };
+    }
+    const transport = createSupabaseTransport(client);
+    const result = await runCloudSync(repo, transport, ownerId);
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+    setLastSyncedAt(result.syncedAt);
+    await refreshState();
+    const locale = snapshot?.preferences.locale ?? 'es';
+    return { ok: true, message: getTranslator(locale)('sync.syncSuccess') };
+  }, [cloudConfigured, repo, refreshState, snapshot?.preferences.locale]);
 
   const handleSavePreferences = useCallback(
     async (prefs: AppPreferences): Promise<void> => {
@@ -305,6 +501,8 @@ export function App({ repository }: AppProps) {
             setReconcileTarget({ account, balance })
           }
           onOpenAddCurrency={() => setAddCurrencyOpen(true)}
+          onOpenAddAccount={() => setAddAccountOpen(true)}
+          onOpenTransfer={() => setTransferOpen(true)}
         />
       )}
 
@@ -313,6 +511,7 @@ export function App({ repository }: AppProps) {
           snapshot={snapshot}
           yearMonth={yearMonth}
           onUpdateCategoryBudget={handleUpdateCategoryBudget}
+          onOpenAddGoal={() => setAddGoalOpen(true)}
         />
       )}
 
@@ -329,6 +528,17 @@ export function App({ repository }: AppProps) {
           onClearSampleData={handleClearSampleData}
           onRestoreSampleData={handleRestoreSampleData}
           onRepeatTour={() => setTourOpen(true)}
+          onOpenImportStatement={() => setImportStatementOpen(true)}
+          onExportJson={handleExportJson}
+          onExportCsv={handleExportCsv}
+          onRestoreJson={handleRestoreJson}
+          cloudConfigured={cloudConfigured}
+          cloudEmail={cloudEmail}
+          onSignInCloud={handleSignInCloud}
+          onSignUpCloud={handleSignUpCloud}
+          onSignOutCloud={handleSignOutCloud}
+          onSyncNow={handleSyncNow}
+          lastSyncedAt={lastSyncedAt}
         />
       )}
 
@@ -373,6 +583,45 @@ export function App({ repository }: AppProps) {
         locale={snapshot.preferences.locale}
         onClose={() => setAddCurrencyOpen(false)}
         onSave={handleAddCurrency}
+      />
+
+      <AddAccountModal
+        open={addAccountOpen}
+        currencies={snapshot.currencies}
+        defaultCurrency={snapshot.preferences.baseCurrency}
+        locale={snapshot.preferences.locale}
+        onClose={() => setAddAccountOpen(false)}
+        onSave={handleSaveAccount}
+      />
+
+      <TransferModal
+        open={transferOpen}
+        accounts={snapshot.accounts}
+        currencies={snapshot.currencies}
+        defaultDate={defaultDate}
+        locale={snapshot.preferences.locale}
+        onClose={() => setTransferOpen(false)}
+        onSave={handleSaveTransaction}
+      />
+
+      <AddGoalModal
+        open={addGoalOpen}
+        currencies={snapshot.currencies}
+        defaultCurrency={snapshot.preferences.baseCurrency}
+        locale={snapshot.preferences.locale}
+        onClose={() => setAddGoalOpen(false)}
+        onSave={handleSaveGoal}
+      />
+
+      <ImportStatementModal
+        open={importStatementOpen}
+        accounts={snapshot.accounts}
+        currencies={snapshot.currencies}
+        categories={snapshot.categories}
+        existingTransactions={snapshot.transactions}
+        locale={snapshot.preferences.locale}
+        onClose={() => setImportStatementOpen(false)}
+        onImport={handleImportTransactions}
       />
 
       <OnboardingTour
