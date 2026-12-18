@@ -23,16 +23,22 @@ export interface FinanceRepository {
   loadSnapshot(): Promise<FinanceSnapshot>;
   upsertTransaction(tx: Transaction): Promise<void>;
   deleteTransaction(id: string): Promise<void>;
+  importTransactions(txs: readonly Transaction[]): Promise<number>;
   upsertAccount(account: Account): Promise<void>;
+  deleteAccount(id: string): Promise<void>;
   upsertCategory(category: CategoryDef): Promise<void>;
   upsertGoal(goal: SavingsGoal): Promise<void>;
+  deleteGoal(id: string): Promise<void>;
   upsertRecurrence(rule: RecurrenceRule): Promise<void>;
   addCurrency(currency: CurrencyDef, rateToBase: number): Promise<void>;
   saveRateTable(rateTable: ExchangeRateTable): Promise<void>;
   savePreferences(prefs: AppPreferences): Promise<void>;
+  replaceSnapshot(snapshot: FinanceSnapshot): Promise<void>;
   clearSampleData(): Promise<FinanceSnapshot>;
   restoreSampleData(): Promise<FinanceSnapshot>;
   getOutboxCount(): Promise<number>;
+  listOutbox(): Promise<readonly SyncOutboxItem[]>;
+  clearOutbox(ids: readonly string[]): Promise<void>;
 }
 
 function cloneSnapshot(snapshot: FinanceSnapshot): FinanceSnapshot {
@@ -230,11 +236,33 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
       });
     },
 
+    async importTransactions(txs: readonly Transaction[]): Promise<number> {
+      await ensureSeeded();
+      if (txs.length === 0) {
+        return 0;
+      }
+      await db.transaction('rw', [db.transactions, db.syncOutbox], async () => {
+        await db.transactions.bulkPut(txs.map(cloneValue));
+        await db.syncOutbox.bulkPut(
+          txs.map((tx) => makeOutboxItem('transactions', tx.id, 'upsert')),
+        );
+      });
+      return txs.length;
+    },
+
     async upsertAccount(account: Account): Promise<void> {
       await ensureSeeded();
       await db.transaction('rw', [db.accounts, db.syncOutbox], async () => {
         await db.accounts.put(cloneValue(account));
         await db.syncOutbox.put(makeOutboxItem('accounts', account.id, 'upsert'));
+      });
+    },
+
+    async deleteAccount(id: string): Promise<void> {
+      await ensureSeeded();
+      await db.transaction('rw', [db.accounts, db.syncOutbox], async () => {
+        await db.accounts.delete(id);
+        await db.syncOutbox.put(makeOutboxItem('accounts', id, 'delete'));
       });
     },
 
@@ -251,6 +279,14 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
       await db.transaction('rw', [db.goals, db.syncOutbox], async () => {
         await db.goals.put(cloneValue(goal));
         await db.syncOutbox.put(makeOutboxItem('goals', goal.id, 'upsert'));
+      });
+    },
+
+    async deleteGoal(id: string): Promise<void> {
+      await ensureSeeded();
+      await db.transaction('rw', [db.goals, db.syncOutbox], async () => {
+        await db.goals.delete(id);
+        await db.syncOutbox.put(makeOutboxItem('goals', id, 'delete'));
       });
     },
 
@@ -302,6 +338,26 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
         await db.meta.put({ key: META_PREFERENCES_KEY, value: cloneValue(prefs) });
         await db.syncOutbox.put(makeOutboxItem('preferences', 'default', 'upsert'));
       });
+    },
+
+    async replaceSnapshot(snapshot: FinanceSnapshot): Promise<void> {
+      await ensureSeeded();
+      await db.transaction(
+        'rw',
+        [
+          db.accounts,
+          db.transactions,
+          db.categories,
+          db.goals,
+          db.recurrences,
+          db.debts,
+          db.currencies,
+          db.meta,
+        ],
+        async () => {
+          await replaceDexieSnapshot(db, snapshot);
+        },
+      );
     },
 
     async clearSampleData(): Promise<FinanceSnapshot> {
@@ -359,6 +415,22 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
       await ensureSeeded();
       return db.syncOutbox.count();
     },
+
+    async listOutbox(): Promise<readonly SyncOutboxItem[]> {
+      await ensureSeeded();
+      const items = await db.syncOutbox.toArray();
+      return items.map(cloneValue);
+    },
+
+    async clearOutbox(ids: readonly string[]): Promise<void> {
+      await ensureSeeded();
+      if (ids.length === 0) {
+        return;
+      }
+      await db.transaction('rw', [db.syncOutbox], async () => {
+        await db.syncOutbox.bulkDelete([...ids]);
+      });
+    },
   };
 }
 
@@ -392,12 +464,36 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
       recordOutbox('transactions', id, 'delete');
     },
 
+    async importTransactions(txs: readonly Transaction[]): Promise<number> {
+      if (txs.length === 0) {
+        return 0;
+      }
+      let nextTransactions = state.transactions.map(cloneValue);
+      for (const tx of txs) {
+        nextTransactions = upsertById(nextTransactions, tx);
+        recordOutbox('transactions', tx.id, 'upsert');
+      }
+      state = {
+        ...state,
+        transactions: nextTransactions,
+      };
+      return txs.length;
+    },
+
     async upsertAccount(account: Account): Promise<void> {
       state = {
         ...state,
         accounts: upsertById(state.accounts, account),
       };
       recordOutbox('accounts', account.id, 'upsert');
+    },
+
+    async deleteAccount(id: string): Promise<void> {
+      state = {
+        ...state,
+        accounts: state.accounts.filter((account) => account.id !== id),
+      };
+      recordOutbox('accounts', id, 'delete');
     },
 
     async upsertCategory(category: CategoryDef): Promise<void> {
@@ -414,6 +510,14 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
         goals: upsertById(state.goals, goal),
       };
       recordOutbox('goals', goal.id, 'upsert');
+    },
+
+    async deleteGoal(id: string): Promise<void> {
+      state = {
+        ...state,
+        goals: state.goals.filter((goal) => goal.id !== id),
+      };
+      recordOutbox('goals', id, 'delete');
     },
 
     async upsertRecurrence(rule: RecurrenceRule): Promise<void> {
@@ -458,6 +562,10 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
       recordOutbox('preferences', 'default', 'upsert');
     },
 
+    async replaceSnapshot(snapshot: FinanceSnapshot): Promise<void> {
+      state = cloneSnapshot(snapshot);
+    },
+
     async clearSampleData(): Promise<FinanceSnapshot> {
       state = clearSampleData(state);
       recordOutbox('workspace', 'clearSampleData', 'upsert');
@@ -472,6 +580,16 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
 
     async getOutboxCount(): Promise<number> {
       return outbox.size;
+    },
+
+    async listOutbox(): Promise<readonly SyncOutboxItem[]> {
+      return Array.from(outbox.values(), cloneValue);
+    },
+
+    async clearOutbox(ids: readonly string[]): Promise<void> {
+      for (const id of ids) {
+        outbox.delete(id);
+      }
     },
   };
 }
