@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { getTranslator } from '../../i18n/index.js';
 import type { TranslationKey } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface OnboardingTourProps {
   open: boolean;
@@ -38,6 +39,7 @@ export function OnboardingTour({
   const [submitting, setSubmitting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
 
   useEffect(() => {
     if (open) {

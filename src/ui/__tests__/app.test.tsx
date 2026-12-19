@@ -551,4 +551,147 @@ describe('App integration flows', () => {
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Correo electrónico')).not.toBeInTheDocument();
   });
+
+  it('edits and deletes an account from AccountsView with two-step confirmation', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cuentas' })[0]!);
+
+    const editCashBtn = await screen.findByRole('button', { name: 'Editar Efectivo' });
+    fireEvent.click(editCashBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Editar cuenta' })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la cuenta'), {
+      target: { value: 'Billetera diaria' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cuenta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Billetera diaria')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Billetera diaria' }));
+    const deleteDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Confirmar eliminación' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText('Billetera diaria')).not.toBeInTheDocument();
+    const saved = await repo.loadSnapshot();
+    expect(saved.accounts.some((acc) => acc.id === 'acc-cash')).toBe(false);
+  });
+
+  it('edits and deletes a savings goal from BudgetView', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Presupuesto' })[0]!);
+
+    const editGoalBtn = await screen.findByRole('button', { name: 'Editar Viaje familiar' });
+    fireEvent.click(editGoalBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Editar meta de ahorro' })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la meta'), {
+      target: { value: 'Vacaciones 2027' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar meta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Vacaciones 2027')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Vacaciones 2027' }));
+    const deleteDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Confirmar eliminación' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText('Vacaciones 2027')).not.toBeInTheDocument();
+    const saved = await repo.loadSnapshot();
+    expect(saved.goals.some((goal) => goal.id === 'goal-trip')).toBe(false);
+  });
+
+  it('adds a debt and compares Avalanche vs Snowball in BudgetView', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Presupuesto' })[0]!);
+
+    expect(await screen.findByRole('heading', { name: 'Planificador de deudas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Avalancha' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bola de nieve' })).toBeInTheDocument();
+
+    const extraInput = screen.getByLabelText(/Aporte extra mensual/i);
+    fireEvent.change(extraInput, { target: { value: '300000' } });
+    expect(screen.getByText('Intereses ahorrados con avalancha')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar deuda' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la deuda'), {
+      target: { value: 'Préstamo moto' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Saldo actual'), {
+      target: { value: '4000000' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Tasa anual nominal (%)'), {
+      target: { value: '22' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Pago mínimo mensual'), {
+      target: { value: '200000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar deuda' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Préstamo moto')).toBeInTheDocument();
+  });
+
+  it('renders investment metrics in AccountsView and net worth history chart in ChartsView', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cuentas' })[0]!);
+    expect(await screen.findByRole('heading', { name: 'Inversiones y alto rendimiento' })).toBeInTheDocument();
+    expect(screen.getByText('Aportes netos')).toBeInTheDocument();
+    expect(screen.getByText('Rendimiento anual')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Gráficos' })[0]!);
+    expect(await screen.findByRole('heading', { name: 'Evolución de patrimonio neto' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Evolución de patrimonio neto/i })).toBeInTheDocument();
+  });
+
+  it('restores focus to the triggering button when closing a modal with Escape', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cuentas' })[0]!);
+
+    const addAccountBtn = await screen.findByRole('button', { name: 'Agregar cuenta' });
+    addAccountBtn.focus();
+    fireEvent.click(addAccountBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(addAccountBtn).toHaveFocus();
+  });
 });

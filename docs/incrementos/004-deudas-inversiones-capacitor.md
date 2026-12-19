@@ -1,6 +1,6 @@
 # Incremento 004: Planificador de deudas, inversiones, patrimonio, accesibilidad y Capacitor Android
 
-- **Estado:** En curso
+- **Estado:** Hecho (pendiente de PR)
 - **Rama:** `feature/004-deudas-inversiones-capacitor`
 - **PR:** Pendiente
 - **Fecha:** 2026-12-19
@@ -38,7 +38,29 @@ Completar la experiencia visual y analítica de **MisFinanzas** con el comparado
 
 ## Implementación
 
-*(Se completará al cerrar las Waves 0–3.)*
+### Módulos creados y actualizados
+- **Capacitor Android y CI bajo demanda:** `capacitor.config.ts`, `.github/workflows/android-build.yml` (`workflow_dispatch`, `ubuntu-latest`, `debug-apk` y `release-aab` con firma opcional por secretos), `android/` en `.gitignore` y `"capacitor.config.ts"` en `tsconfig.json`.
+- **Persistencia local (`src/storage/`):** `upsertDebt` y `deleteDebt` en `FinanceRepository` (IndexedDB y memoria) con cola `syncOutbox`, más una segunda deuda realista (`Tarjeta cuotas`) en `seed.ts`.
+- **Núcleo analítico determinista (`src/domain/`):** `analyticsContracts.ts`, `analytics.ts` y `analytics.laws.test.ts` (reexportados desde `src/domain/index.ts`), verificados como `SEALED` mediante pruebas basadas en propiedades.
+  - *Nota de verificación sobre las leyes:* tras la auditoría formal, `LAW-03` incorporó cobertura explícita de self-transfers (con y sin `destinationAmount`) y `LAW-08` incorporó una holgura acotada por el redondeo entero mensual (`Math.round`) de `computeDebtPayoffPlan` al detectar un contraejemplo real de `1` unidad mínima en `fast-check`.
+- **Accesibilidad (`src/ui/hooks/`):** `useFocusTrap.ts` conectado a los 10 modales de la aplicación (retirando `autoFocus` en entradas de formulario para preservar el elemento disparador y restaurar el foco al cerrar con `Escape`).
+- **Interfaz Bubble y traducciones (`src/ui/`, `src/i18n/`):**
+  - `AddAccountModal.tsx` y `AddGoalModal.tsx`: modo de edición, confirmación de eliminación en dos pasos y campo opcional de tasa anual (`annualRateBps`) para cuentas de rendimiento, inversión y deuda.
+  - `AddDebtModal.tsx` y `DebtPlannerSection.tsx`: gestión de deudas y comparativa **Avalancha** vs. **Bola de nieve** con selector de moneda, aporte extra mensual y marcas `~` en todas las proyecciones.
+  - `AccountsView.tsx`: tarjeta **Inversiones y alto rendimiento** y fila móvil optimizada (`390px`) que mantiene la etiqueta de moneda en línea junto al nombre.
+  - `BudgetView.tsx`: botón **Editar** en metas y sección **Planificador de deudas**.
+  - `ChartsView.tsx`: gráfico SVG **Evolución de patrimonio neto** (6 meses) con cambio acumulado y soporte `~` cuando hay conversión de divisas.
+  - `src/App.tsx`: cableado de edición/eliminación de cuentas, metas y deudas.
+
+### Verificación local
+- `npm run verify` (`typecheck` + `test` + `build`): `exit 0` (**12 suites, 104 pruebas aprobadas**).
+  - Suites: `money.laws` (12), `ledger.laws` (7), `planning.laws` (6), `domain.edge-cases` (4), `analytics.laws` (8), `parity` (6), `repository` (9), `dexie` (8), `conflict.laws` (8), `syncEngine` (7), `codec.laws` (9) y `app` (20).
+- Build PWA generado en `dist/` (`dist/sw.js`, precache de 9 entradas, `index-BsjZGBkF.js` `859.10 kB`, `pdf-DnloWjiT.js` `451.89 kB` y `browser-BANqPgpY.js` `67.56 kB`).
+- Verificación móvil en navegador (`390×844`):
+  - **Cuentas:** tarjeta **Inversiones y alto rendimiento** (`~$34.255.000`, `Aportes netos: ~$34.255.000`, `Ganancia / pérdida: ~$0 (+0.0%)`, `Rendimiento anual: ~$2.364.000`), `Cuenta nómina` y badge `COP` alineados en la misma línea, y modal **Editar cuenta** con botón **Eliminar**.
+  - **Presupuesto:** metas con botón **Editar**, **Planificador de deudas** pasando de `~29 meses` / `~$3.670.446` a `~19 meses` / `~$2.368.467` al ingresar `300000` en aporte extra mensual, y modal **Nueva deuda**.
+  - **Gráficos:** **Evolución de patrimonio neto** (`jul`–`dic`, `Actual: ~$29.149.100`, `Cambio 6 meses: +$6.594.100`) legible en modo claro y oscuro.
+  - `0` errores de consola y sin desbordamiento horizontal.
 
 ## Cómo probarlo
 

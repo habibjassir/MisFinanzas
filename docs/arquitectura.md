@@ -15,11 +15,12 @@
 
 ```text
 src/
-├── domain/        # Contratos y lógica pura determinista (money, ledger, planning)
-├── storage/       # Adaptadores IndexedDB y cola de sincronización (Incremento 002/003)
+├── domain/        # Contratos y lógica pura determinista (money, ledger, planning, analytics)
+├── storage/       # Adaptadores IndexedDB y cola de sincronización (Incremento 002/003/004)
+├── importExport/  # Parseo CSV/XLSX/PDF, duplicados y respaldo JSON/CSV (Incremento 003)
 ├── sync/          # Sincronización híbrida opcional con Supabase (Incremento 003)
 ├── i18n/          # Archivos de traducción ES/EN con paridad verificada (Incremento 002)
-└── ui/            # Vistas Bubble, componentes accesibles y tour guiado (Incremento 002)
+└── ui/            # Vistas Bubble, modales con trampa de foco y tour guiado (Incremento 002/004)
 ```
 
 La regla de dependencia es estricta: `ui` y `storage` pueden importar de `domain`, pero `domain` nunca importa de `ui`, `storage` ni `sync`.
@@ -38,7 +39,7 @@ Para conservar la cuota del repositorio privado (donde `1` minuto de ejecutor Wi
 | Flujo | Cuándo corre | Runner | Qué ejecuta | Costo estimado |
 | --- | --- | --- | --- | --- |
 | Verificación base (`CI`) | En cada PR y en pushes a `main` (no se re-ejecuta al hacer merge a `develop`) | Linux (`ubuntu-latest`) | `npm run typecheck`, `npm test`, `npm run verify` y build de la PWA | Bajo (1× por minuto) |
-| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch`) o tag de publicación | Linux (`ubuntu-latest`) | Capacitor + Gradle para generar binarios firmados | Bajo, solo al lanzar versión |
+| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch` en `.github/workflows/android-build.yml`) | Linux (`ubuntu-latest`) | `npm run verify`, `npx cap add android`, `npx cap sync android` y Gradle (`assembleDebug` o `bundleRelease` con firma opcional por secretos) | Bajo, solo al solicitar compilación |
 
 **Regla estricta de binarios:** Ningún instalador o binario móvil (`.aab`/`.apk`) se compila localmente; todos nacen exclusivamente en GitHub Actions.
 

@@ -1,18 +1,21 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertCircle, X } from 'lucide-react';
-import { toMinorUnits } from '../../domain/index.js';
+import { AlertCircle, Trash2, X } from 'lucide-react';
+import { fromMinorUnits, toMinorUnits } from '../../domain/index.js';
 import type { Account, AccountKind, CurrencyCode, CurrencyDecimals, CurrencyDef } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface AddAccountModalProps {
   open: boolean;
   currencies: readonly CurrencyDef[];
   defaultCurrency: CurrencyCode;
   locale: AppLocale;
+  initialAccount?: Account | null;
   onClose: () => void;
   onSave: (account: Account) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
 }
 
 const ACCOUNT_KIND_OPTIONS: readonly { readonly value: AccountKind; readonly labelKey: 'acc.kindBank' | 'acc.kindCash' | 'acc.kindCreditCard' | 'acc.kindHighYield' | 'acc.kindInvestment' | 'acc.kindDebt' }[] = [
@@ -57,10 +60,14 @@ export function AddAccountModal({
   currencies,
   defaultCurrency,
   locale,
+  initialAccount = null,
   onClose,
   onSave,
+  onDelete,
 }: AddAccountModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const titleId = useId();
   const nameId = useId();
   const kindId = useId();
@@ -69,6 +76,7 @@ export function AddAccountModal({
   const limitId = useId();
   const cutoffId = useId();
   const dueId = useId();
+  const rateId = useId();
 
   const [name, setName] = useState('');
   const [kind, setKind] = useState<AccountKind>('bank');
@@ -77,25 +85,53 @@ export function AddAccountModal({
   const [creditLimitInput, setCreditLimitInput] = useState('');
   const [cutoffDayInput, setCutoffDayInput] = useState('');
   const [dueDayInput, setDueDayInput] = useState('');
+  const [annualRateInput, setAnnualRateInput] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const isEditing = initialAccount !== null;
+
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setKind('bank');
-    setCurrency(
-      currencies.some((c) => c.code === defaultCurrency)
-        ? defaultCurrency
-        : (currencies[0]?.code ?? defaultCurrency),
-    );
-    setInitialBalanceInput('');
-    setCreditLimitInput('');
-    setCutoffDayInput('');
-    setDueDayInput('');
+    if (initialAccount !== null) {
+      const def = currencies.find((c) => c.code === initialAccount.currency);
+      const balanceMajor =
+        def !== undefined
+          ? fromMinorUnits({ minorUnits: initialAccount.initialBalanceMinor, currency: def.code }, def)
+          : initialAccount.initialBalanceMinor;
+      const limitMajor =
+        initialAccount.creditLimitMinor !== undefined && def !== undefined
+          ? fromMinorUnits({ minorUnits: initialAccount.creditLimitMinor, currency: def.code }, def)
+          : initialAccount.creditLimitMinor;
+      setName(initialAccount.name);
+      setKind(initialAccount.kind);
+      setCurrency(initialAccount.currency);
+      setInitialBalanceInput(String(balanceMajor));
+      setCreditLimitInput(limitMajor !== undefined ? String(limitMajor) : '');
+      setCutoffDayInput(initialAccount.cutoffDay !== undefined ? String(initialAccount.cutoffDay) : '');
+      setDueDayInput(initialAccount.paymentDueDay !== undefined ? String(initialAccount.paymentDueDay) : '');
+      setAnnualRateInput(
+        initialAccount.annualRateBps !== undefined ? String(initialAccount.annualRateBps / 100) : '',
+      );
+    } else {
+      setName('');
+      setKind('bank');
+      setCurrency(
+        currencies.some((c) => c.code === defaultCurrency)
+          ? defaultCurrency
+          : (currencies[0]?.code ?? defaultCurrency),
+      );
+      setInitialBalanceInput('');
+      setCreditLimitInput('');
+      setCutoffDayInput('');
+      setDueDayInput('');
+      setAnnualRateInput('');
+    }
+    setConfirmingDelete(false);
     setError(null);
     setSaving(false);
-  }, [open, currencies, defaultCurrency]);
+  }, [open, currencies, defaultCurrency, initialAccount]);
 
   useEffect(() => {
     if (!open) return;
@@ -163,8 +199,20 @@ export function AddAccountModal({
       paymentDueDay = parsedDue;
     }
 
+    let annualRateBps: number | undefined;
+    if (kind === 'high_yield' || kind === 'investment' || kind === 'debt') {
+      if (annualRateInput.trim().length > 0) {
+        const parsedRate = parseMajorInput(annualRateInput, 2);
+        if (parsedRate === null || parsedRate < 0) {
+          setError(t('acc.nameRequired'));
+          return;
+        }
+        annualRateBps = Math.round(parsedRate * 100);
+      }
+    }
+
     const account: Account = {
-      id: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: initialAccount?.id ?? `acc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: trimmedName,
       kind,
       currency: selectedCurrency.code,
@@ -172,6 +220,7 @@ export function AddAccountModal({
       ...(creditLimitMinor !== undefined ? { creditLimitMinor } : {}),
       ...(cutoffDay !== undefined ? { cutoffDay } : {}),
       ...(paymentDueDay !== undefined ? { paymentDueDay } : {}),
+      ...(annualRateBps !== undefined ? { annualRateBps } : {}),
     };
 
     setSaving(true);
@@ -181,6 +230,20 @@ export function AddAccountModal({
       onClose();
     } catch {
       setError(t('acc.nameRequired'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (saving || initialAccount === null || onDelete === undefined) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onDelete(initialAccount.id);
+      onClose();
+    } catch {
+      setError(t('acc.deleteError'));
     } finally {
       setSaving(false);
     }
@@ -196,9 +259,11 @@ export function AddAccountModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden"
       >
         <div
@@ -206,7 +271,7 @@ export function AddAccountModal({
           style={{ borderColor: 'var(--app-border)' }}
         >
           <h2 id={titleId} className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-            {t('acc.newTitle')}
+            {isEditing ? t('acc.editTitle') : t('acc.newTitle')}
           </h2>
           <button
             type="button"
@@ -232,7 +297,6 @@ export function AddAccountModal({
             <input
               id={nameId}
               type="text"
-              autoFocus
               placeholder={t('acc.namePlaceholder')}
               value={name}
               onChange={(event) => {
@@ -428,6 +492,38 @@ export function AddAccountModal({
             </div>
           )}
 
+          {(kind === 'high_yield' || kind === 'investment' || kind === 'debt') && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor={rateId}
+                className="block text-sm font-medium"
+                style={{ color: 'var(--app-text)' }}
+              >
+                {t('acc.annualRateLabel')}
+              </label>
+              <input
+                id={rateId}
+                type="text"
+                inputMode="decimal"
+                placeholder="12.0"
+                value={annualRateInput}
+                onChange={(event) => {
+                  setAnnualRateInput(event.target.value);
+                  setError(null);
+                }}
+                className="app-focus tab-nums min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                style={{
+                  backgroundColor: 'var(--app-bg)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
+                }}
+              />
+              <p className="text-xs" style={{ color: 'var(--app-sec)' }}>
+                {t('acc.annualRateHint')}
+              </p>
+            </div>
+          )}
+
           {error !== null && (
             <div
               role="alert"
@@ -443,27 +539,88 @@ export function AddAccountModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="app-focus ease-craft min-h-[44px] rounded-xl border px-4 py-2 text-sm font-medium"
+          {isEditing && onDelete !== undefined && confirmingDelete ? (
+            <div
+              className="space-y-3 rounded-xl border p-3.5"
               style={{
-                backgroundColor: 'var(--app-card)',
-                borderColor: 'var(--app-border)',
-                color: 'var(--app-text)',
+                backgroundColor: 'var(--app-elevated)',
+                borderColor: 'var(--app-neg)',
               }}
             >
-              {t('app.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="app-focus btn-accent min-h-[44px] rounded-xl px-5 py-2 text-sm font-semibold"
-            >
-              {t('acc.saveAccountBtn')}
-            </button>
+              <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                {t('acc.deleteConfirm')}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmingDelete(false)}
+                  className="app-focus min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--app-card)',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-text)',
+                  }}
+                >
+                  {t('common.cancelDelete')}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    void handleConfirmDelete();
+                  }}
+                  className="app-focus min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+                  style={{ backgroundColor: 'var(--app-neg)' }}
+                >
+                  {t('common.confirmDelete')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+            {isEditing && onDelete !== undefined && !confirmingDelete ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmingDelete(true)}
+                className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium"
+                style={{
+                  backgroundColor: 'var(--app-card)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-neg)',
+                }}
+              >
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('common.delete')}
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="app-focus ease-craft min-h-[44px] rounded-xl border px-4 py-2 text-sm font-medium"
+                style={{
+                  backgroundColor: 'var(--app-card)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
+                }}
+              >
+                {t('app.cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="app-focus btn-accent min-h-[44px] rounded-xl px-5 py-2 text-sm font-semibold"
+              >
+                {t('acc.saveAccountBtn')}
+              </button>
+            </div>
           </div>
         </form>
       </div>

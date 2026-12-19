@@ -22,9 +22,9 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Seguimientos menores para próximos incrementos:** alinear claves `categories.*` de `src/storage/seed.ts` hacia `cat.*` (actualmente normalizadas al mostrar en `src/App.tsx`), formularios de alta de compras a cuotas y reglas recurrentes, y gráfico histórico de patrimonio neto.
 
 ### Incremento 003 — Sincronización híbrida opcional con Supabase, importación y exportación
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:**
-  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id` (`supabase/migrations/0001_initial_schema.sql`, pendiente validación contra proyecto en vivo).
+  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id` (`supabase/migrations/0001_initial_schema.sql`, validado en vivo con `anon` bloqueado en las 9 tablas y prueba entre 2 cuentas).
   - Cola de sincronización offline y resolución determinista de conflictos LWW con lápidas (`src/sync/`).
   - Importador de extractos `CSV`, `Excel` (`read-excel-file`) y `PDF` (`pdfjs-dist`) con carga perezosa, vista previa, detección de duplicados y auto-categorización ES/EN (`src/importExport/`).
   - Exportación e importación de respaldo abierto en `JSON` y `CSV` con confirmación previa.
@@ -33,12 +33,15 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Seguimientos menores para próximos incrementos:** ambigüedad de coma simple (`"48,500"`) cuando `decimals === 0`, verificación remota RLS con dos cuentas independientes en Supabase, edición/eliminación de cuentas y metas en interfaz y editor visual de reglas de auto-categorización.
 
 ### Incremento 004 — Planificador de deudas, inversiones avanzadas y Capacitor Android
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho (pendiente de PR)`
 - **Alcance:**
-  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con proyecciones marcadas como `Estimado`.
-  - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers.
-  - Integración de Capacitor y workflow bajo demanda en GitHub Actions para generar `.aab`/`.apk` destinados a Google Play Store.
-- **Requerimientos abordados:** `RF-014`, `RF-023`, `RNF-005`.
+  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con gestión completa de deudas y proyecciones marcadas como `~Estimado`.
+  - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers (`src/domain/analytics.ts`).
+  - Gráfico SVG de evolución histórica de patrimonio neto (ventana de 6 meses).
+  - Edición y eliminación con confirmación en dos pasos de cuentas, metas y deudas, más trampa/restauración de foco accesible en todos los modales.
+  - Integración de Capacitor y workflow manual bajo demanda en GitHub Actions (`.github/workflows/android-build.yml`, `ubuntu-latest`) para generar `.apk`/`.aab`.
+- **Requerimientos abordados:** `RF-004`, `RF-012`, `RF-014`, `RF-016`, `RF-023`, `RNF-002`, `RNF-005`.
+- **Seguimientos para próximos incrementos (Incremento 005):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos y ampliación de pruebas de `LAW-03` (self-transfer) y `LAW-08` (desempates y deudas sin liquidar en plazo).
 
 ## Fuera de alcance actual
 

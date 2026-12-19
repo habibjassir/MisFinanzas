@@ -26,3 +26,10 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
   - Importador de extractos bancarios en `CSV`, `Excel` (`.xlsx`) y `PDF` (o texto `CSV` pegado) con vista previa, detección de duplicados y sugerencia automática de categoría.
   - Exportación de respaldos completos en `JSON` y de movimientos en `CSV` (compatible con hojas de cálculo), además de restauración validada desde `JSON` con confirmación previa.
   - Panel opcional de sincronización en la nube con Supabase (modo 100% local cuando no está configurado) y esquema SQL con aislamiento por propietario mediante RLS.
+- Planificador de deudas, inversiones, evolución de patrimonio y empaquetado Android:
+  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) en Presupuesto con aporte extra mensual, orden de salida, intereses ahorrados estimados y alta/edición/eliminación de deudas.
+  - Tarjeta de **Inversiones y alto rendimiento** en Cuentas con aportes netos, ganancia/pérdida estimada, rentabilidad porcentual y proyección anual.
+  - Gráfico de **Evolución de patrimonio neto** (6 meses) en Gráficos.
+  - Edición y eliminación con confirmación en dos pasos de cuentas existentes (incluyendo tasa anual opcional) y metas de ahorro.
+  - Trampa y restauración de foco por teclado en todos los modales.
+  - Configuración de Capacitor para Android con compilación exclusivamente bajo demanda en GitHub Actions (`.apk` de prueba y `.aab` de publicación).

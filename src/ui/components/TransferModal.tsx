@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { toMinorUnits } from '../../domain/index.js';
 import type { Account, CurrencyDecimals, CurrencyDef, Transaction } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface TransferModalProps {
   open: boolean;
@@ -46,6 +47,8 @@ export function TransferModal({
   onSave,
 }: TransferModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const titleId = useId();
   const fromId = useId();
   const toId = useId();
@@ -176,9 +179,11 @@ export function TransferModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden"
       >
         <div
@@ -297,7 +302,6 @@ export function TransferModal({
                 id={amountId}
                 type="text"
                 inputMode="decimal"
-                autoFocus
                 placeholder="0"
                 value={amountInput}
                 onChange={(event) => {
