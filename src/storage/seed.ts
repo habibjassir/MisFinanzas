@@ -359,6 +359,14 @@ export function createSampleSnapshot(): FinanceSnapshot {
       annualRateBps: 1450,
       minimumPaymentMinor: 520000,
     },
+    {
+      id: 'debt-card-installments',
+      name: 'Tarjeta cuotas',
+      balanceMinor: 3200000,
+      currency: 'COP',
+      annualRateBps: 2890,
+      minimumPaymentMinor: 240000,
+    },
   ];
 
   return {

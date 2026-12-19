@@ -44,6 +44,7 @@ describe('App integration flows', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     cleanup();
   });
 
@@ -531,6 +532,8 @@ describe('App integration flows', () => {
   });
 
   it('shows calm local-only cloud sync notice in SettingsView when Supabase env vars are absent', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '');
     const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
     render(<App repository={repo} />);
 

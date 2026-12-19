@@ -24,7 +24,7 @@ describe('seed data integrity', () => {
     expect(snapshot.accounts.some((acc) => acc.currency === 'USD')).toBe(true);
     expect(snapshot.goals).toHaveLength(2);
     expect(snapshot.recurrences).toHaveLength(3);
-    expect(snapshot.debts).toHaveLength(1);
+    expect(snapshot.debts).toHaveLength(2);
     expect(snapshot.transactions.length).toBeGreaterThanOrEqual(10);
     expect(snapshot.transactions.every((tx) => tx.date.startsWith('2026-12-'))).toBe(true);
 
@@ -260,5 +260,29 @@ describe('createMemoryRepository', () => {
     expect(restored.preferences.locale).toBe('en');
     expect(restored.preferences.hiddenModules).toEqual(['charts', 'debts']);
     expect(await repo.getOutboxCount()).toBe(3);
+  });
+
+  it('upserts and deletes debts while recording outbox entries', async () => {
+    const repo = createMemoryRepository(createSampleSnapshot());
+    const initial = await repo.loadSnapshot();
+    const baseCount = initial.debts.length;
+
+    await repo.upsertDebt({
+      id: 'debt-car',
+      name: 'Crédito vehículo',
+      balanceMinor: 18000000,
+      currency: 'COP',
+      annualRateBps: 1750,
+      minimumPaymentMinor: 650000,
+    });
+    expect(await repo.getOutboxCount()).toBe(1);
+    const afterInsert = await repo.loadSnapshot();
+    expect(afterInsert.debts).toHaveLength(baseCount + 1);
+    expect(afterInsert.debts.find((d) => d.id === 'debt-car')?.annualRateBps).toBe(1750);
+
+    await repo.deleteDebt('debt-car');
+    const afterDelete = await repo.loadSnapshot();
+    expect(afterDelete.debts).toHaveLength(baseCount);
+    expect((await repo.listOutbox()).find((o) => o.id === 'debts:debt-car')?.op).toBe('delete');
   });
 });
