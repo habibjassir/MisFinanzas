@@ -11,11 +11,12 @@ import {
   projectGoalCompletion,
   toMinorUnits,
 } from '../../domain/index.js';
-import type { CurrencyCode, CurrencyDef, Money } from '../../domain/index.js';
+import type { CurrencyCode, CurrencyDef, DebtItem, Money, SavingsGoal } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { Translator, TranslationKey } from '../../i18n/index.js';
 import type { CategoryDef, FinanceSnapshot } from '../../storage/types.js';
 import { CategoryIcon } from '../components/CategoryIcon.js';
+import { DebtPlannerSection } from '../components/DebtPlannerSection.js';
 import { EstimatedValue } from '../components/EstimatedValue.js';
 
 export interface BudgetViewProps {
@@ -23,6 +24,9 @@ export interface BudgetViewProps {
   yearMonth: string;
   onUpdateCategoryBudget: (category: CategoryDef) => Promise<void>;
   onOpenAddGoal: () => void;
+  onEditGoal: (goal: SavingsGoal) => void;
+  onOpenAddDebt: () => void;
+  onEditDebt: (debt: DebtItem) => void;
 }
 
 const KNOWN_CATEGORY_KEYS: Readonly<Record<string, TranslationKey>> = {
@@ -84,6 +88,9 @@ export function BudgetView({
   yearMonth,
   onUpdateCategoryBudget,
   onOpenAddGoal,
+  onEditGoal,
+  onOpenAddDebt,
+  onEditDebt,
 }: BudgetViewProps) {
   const t = useMemo(() => getTranslator(snapshot.preferences.locale), [snapshot.preferences.locale]);
   const intlLocale = snapshot.preferences.locale === 'es' ? 'es-CO' : 'en-US';
@@ -94,6 +101,7 @@ export function BudgetView({
   );
   const baseDef = currencyMap.get(baseCurrency);
   const showGoals = !snapshot.preferences.hiddenModules.includes('goals');
+  const showDebts = !snapshot.preferences.hiddenModules.includes('debts');
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [limitInput, setLimitInput] = useState('');
@@ -746,19 +754,34 @@ export function BudgetView({
                 return (
                   <article key={goal.id} className="bubble-card flex flex-col justify-between gap-3 p-5">
                     <div className="space-y-1">
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <h4 className="truncate text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
                           {goal.name}
                         </h4>
-                        <span
-                          className="tab-nums shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
-                          style={{
-                            backgroundColor: 'var(--app-elevated)',
-                            color: reached ? 'var(--app-pos)' : 'var(--app-text)',
-                          }}
-                        >
-                          {Math.round(projection.progressPct)}%
-                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className="tab-nums rounded-full px-2 py-0.5 text-xs font-semibold"
+                            style={{
+                              backgroundColor: 'var(--app-elevated)',
+                              color: reached ? 'var(--app-pos)' : 'var(--app-text)',
+                            }}
+                          >
+                            {Math.round(projection.progressPct)}%
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onEditGoal(goal)}
+                            aria-label={`${t('common.edit')} ${goal.name}`}
+                            className="app-focus ease-craft inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border"
+                            style={{
+                              backgroundColor: 'var(--app-card)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-sec)',
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
                       <p className="tab-nums text-xs" style={{ color: 'var(--app-sec)' }}>
                         {t('bud.spentOf', {
@@ -818,6 +841,17 @@ export function BudgetView({
             </div>
           )}
         </section>
+      )}
+
+      {showDebts && (
+        <DebtPlannerSection
+          debts={snapshot.debts}
+          currencies={snapshot.currencies}
+          baseCurrency={baseCurrency}
+          locale={snapshot.preferences.locale}
+          onOpenAddDebt={onOpenAddDebt}
+          onEditDebt={onEditDebt}
+        />
       )}
     </div>
   );

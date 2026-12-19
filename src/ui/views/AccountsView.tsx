@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   CreditCard,
   Landmark,
+  Pencil,
   Plus,
   Scale,
   TrendingUp,
@@ -12,6 +13,7 @@ import {
 import {
   computeAccountBalances,
   computeCreditCardStatement,
+  computeInvestmentSummary,
   computeNetWorth,
   convertMoney,
   createMoney,
@@ -34,6 +36,7 @@ export interface AccountsViewProps {
   onReconcileAccount: (account: Account, balance: Money) => void;
   onOpenAddCurrency: () => void;
   onOpenAddAccount: () => void;
+  onEditAccount: (account: Account) => void;
   onOpenTransfer: () => void;
 }
 
@@ -73,6 +76,7 @@ export function AccountsView({
   onReconcileAccount,
   onOpenAddCurrency,
   onOpenAddAccount,
+  onEditAccount,
   onOpenTransfer,
 }: AccountsViewProps) {
   const t = useMemo(() => getTranslator(snapshot.preferences.locale), [snapshot.preferences.locale]);
@@ -105,6 +109,21 @@ export function AccountsView({
       return null;
     }
   }, [allEntries, baseDef, snapshot.currencies, snapshot.rateTable]);
+
+  const investmentSummary = useMemo(() => {
+    if (hiddenModules.includes('investments') || baseDef === undefined) return null;
+    try {
+      const summary = computeInvestmentSummary(
+        snapshot.accounts,
+        snapshot.transactions,
+        snapshot.currencies,
+        snapshot.rateTable,
+      );
+      return summary.accounts.length > 0 ? summary : null;
+    } catch {
+      return null;
+    }
+  }, [hiddenModules, baseDef, snapshot.accounts, snapshot.transactions, snapshot.currencies, snapshot.rateTable]);
 
   const groups = useMemo<AccountGroupSpec[]>(() => {
     const debitCash: AccountBalanceEntry[] = [];
@@ -276,6 +295,94 @@ export function AccountsView({
         </div>
       </section>
 
+      {/* Investments & high-yield summary card */}
+      {investmentSummary !== null && baseDef !== undefined && (
+        <section className="bubble-card space-y-4 p-5" aria-labelledby="inv-summary-title">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="bubble-icon-badge h-9 w-9 shrink-0"
+                style={{ backgroundColor: 'var(--app-elevated)', color: 'var(--app-pos)' }}
+                aria-hidden="true"
+              >
+                <TrendingUp className="h-4 w-4" />
+              </span>
+              <h3 id="inv-summary-title" className="text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
+                {t('inv.title')}
+              </h3>
+            </div>
+            <span className="tab-nums text-base font-bold" style={{ color: 'var(--app-text)' }}>
+              {investmentSummary.totalCurrentBalance.basis === 'estimated' ? (
+                <EstimatedValue
+                  text={formatWithDef(investmentSummary.totalCurrentBalance.value)}
+                  explanation={t('inv.fxNote')}
+                />
+              ) : (
+                formatWithDef(investmentSummary.totalCurrentBalance.value)
+              )}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl p-3" style={{ backgroundColor: 'var(--app-elevated)' }}>
+              <p className="text-xs" style={{ color: 'var(--app-sec)' }}>
+                {t('inv.contributions')}
+              </p>
+              <p className="tab-nums mt-0.5 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
+                {investmentSummary.totalNetContributions.basis === 'estimated' ? (
+                  <EstimatedValue
+                    text={formatWithDef(investmentSummary.totalNetContributions.value)}
+                    explanation={t('inv.fxNote')}
+                  />
+                ) : (
+                  formatWithDef(investmentSummary.totalNetContributions.value)
+                )}
+              </p>
+            </div>
+
+            <div className="rounded-2xl p-3" style={{ backgroundColor: 'var(--app-elevated)' }}>
+              <p className="text-xs" style={{ color: 'var(--app-sec)' }}>
+                {t('inv.gain')}
+              </p>
+              <p
+                className="tab-nums mt-0.5 text-sm font-semibold"
+                style={{
+                  color:
+                    investmentSummary.totalNetGain.value.minorUnits < 0
+                      ? 'var(--app-neg)'
+                      : 'var(--app-pos)',
+                }}
+              >
+                {investmentSummary.totalReturnPct.value !== null ? (
+                  <EstimatedValue
+                    text={`${formatWithDef(investmentSummary.totalNetGain.value)} (${investmentSummary.totalReturnPct.value >= 0 ? '+' : ''}${investmentSummary.totalReturnPct.value.toFixed(1)}%)`}
+                    explanation={t('inv.returnNote')}
+                  />
+                ) : (
+                  formatWithDef(investmentSummary.totalNetGain.value)
+                )}
+              </p>
+            </div>
+
+            <div className="col-span-2 rounded-2xl p-3 sm:col-span-1" style={{ backgroundColor: 'var(--app-elevated)' }}>
+              <p className="text-xs" style={{ color: 'var(--app-sec)' }}>
+                {t('inv.projectedYield')}
+              </p>
+              <p className="tab-nums mt-0.5 text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
+                {investmentSummary.totalProjectedAnnualYield.value.minorUnits > 0 ? (
+                  <EstimatedValue
+                    text={formatWithDef(investmentSummary.totalProjectedAnnualYield.value)}
+                    explanation={t('inv.yieldNote')}
+                  />
+                ) : (
+                  <span style={{ color: 'var(--app-muted)' }}>{t('inv.noRate')}</span>
+                )}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Empty state or grouped account lists */}
       {snapshot.accounts.length === 0 || groups.length === 0 ? (
         <section
@@ -377,43 +484,60 @@ export function AccountsView({
                       className="px-5 py-4"
                       style={{ borderColor: 'var(--app-border)' }}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p
-                              className="truncate text-sm font-semibold"
-                              style={{ color: 'var(--app-text)' }}
-                            >
-                              {account.name}
-                            </p>
-                            <span
-                              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium"
-                              style={{
-                                backgroundColor: 'var(--app-elevated)',
-                                color: 'var(--app-sec)',
-                              }}
-                            >
-                              {account.currency}
-                            </span>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-1 items-start justify-between gap-3 sm:min-w-0 sm:items-center">
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <p
+                                className="truncate text-sm font-semibold"
+                                style={{ color: 'var(--app-text)' }}
+                              >
+                                {account.name}
+                              </p>
+                              <span
+                                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+                                style={{
+                                  backgroundColor: 'var(--app-elevated)',
+                                  color: 'var(--app-sec)',
+                                }}
+                              >
+                                {account.currency}
+                              </span>
+                            </div>
+
+                            {baseEq !== null && (
+                              <p className="tab-nums text-xs" style={{ color: 'var(--app-muted)' }}>
+                                <EstimatedValue
+                                  text={formatWithDef(baseEq)}
+                                  explanation={t('acc.netWorthHint')}
+                                />
+                              </p>
+                            )}
                           </div>
 
-                          {baseEq !== null && (
-                            <p className="tab-nums mt-0.5 text-xs" style={{ color: 'var(--app-muted)' }}>
-                              <EstimatedValue
-                                text={formatWithDef(baseEq)}
-                                explanation={t('acc.netWorthHint')}
-                              />
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-3">
                           <p
-                            className="tab-nums text-right text-base font-semibold"
+                            className="tab-nums shrink-0 text-right text-base font-semibold"
                             style={{ color: balanceColor }}
                           >
                             {formatWithDef(balance)}
                           </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onEditAccount(account)}
+                            aria-label={`${t('common.edit')} ${account.name}`}
+                            className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+                            style={{
+                              backgroundColor: 'var(--app-card)',
+                              borderColor: 'var(--app-border)',
+                              color: 'var(--app-text)',
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t('common.edit')}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => onReconcileAccount(account, balance)}

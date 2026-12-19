@@ -299,4 +299,71 @@ export const en: TranslationDict = {
 
   // Estimated badge
   'est.badgeLabel': 'est.',
+
+  // Edit / delete shared
+  'common.edit': 'Edit',
+  'common.delete': 'Delete',
+  'common.confirmDelete': 'Confirm delete',
+  'common.cancelDelete': 'Keep',
+
+  // Account edit / delete & investments
+  'acc.editTitle': 'Edit account',
+  'acc.annualRateLabel': 'Nominal annual rate (%)',
+  'acc.annualRateHint': 'Optional; used to estimate projected annual yield.',
+  'acc.deleteConfirm': 'Delete this account? Existing transactions will be kept.',
+  'acc.deleteError': 'Could not delete account.',
+  'inv.title': 'Investments & high yield',
+  'inv.contributions': 'Net contributions',
+  'inv.gain': 'Gain / loss',
+  'inv.returnPct': 'Return',
+  'inv.projectedYield': 'Annual yield',
+  'inv.returnNote': 'Estimated by comparing current balance against recorded net contributions.',
+  'inv.yieldNote': 'Simple annual projection estimated from the configured annual rate.',
+  'inv.fxNote': 'Estimated total using the configured exchange rate table.',
+  'inv.noRate': 'No rate configured',
+
+  // Goal edit / delete
+  'goal.editTitle': 'Edit savings goal',
+  'goal.deleteConfirm': 'Delete this savings goal?',
+  'goal.deleteError': 'Could not delete goal.',
+
+  // Debt payoff planner
+  'debt.title': 'Debt payoff planner',
+  'debt.addBtn': 'Add debt',
+  'debt.addTitle': 'New debt',
+  'debt.editTitle': 'Edit debt',
+  'debt.empty': 'No debts registered yet for payoff simulation.',
+  'debt.nameLabel': 'Debt name',
+  'debt.currencyLabel': 'Currency',
+  'debt.balanceLabel': 'Current balance',
+  'debt.rateLabel': 'Nominal annual rate (%)',
+  'debt.minPaymentLabel': 'Minimum monthly payment',
+  'debt.saveBtn': 'Save debt',
+  'debt.saving': 'Saving...',
+  'debt.errorInvalid': 'Check the name, balance, rate, and minimum payment.',
+  'debt.deleteConfirm': 'Remove this debt from the planner?',
+  'debt.deleteError': 'Could not delete debt.',
+  'debt.extraBudgetLabel': 'Extra monthly budget',
+  'debt.avalanche': 'Avalanche',
+  'debt.snowball': 'Snowball',
+  'debt.avalancheDesc': 'Highest rate first',
+  'debt.snowballDesc': 'Lowest balance first',
+  'debt.monthsToPayoff': 'Time to payoff',
+  'debt.monthsUnit': 'months',
+  'debt.unpaid': 'Not paid off in window',
+  'debt.totalInterest': 'Total interest',
+  'debt.payoffOrder': 'Payoff order',
+  'debt.interestSaved': 'Interest saved with avalanche',
+  'debt.monthsSaved': 'Months saved with avalanche',
+  'debt.recommended': 'Suggested',
+  'debt.tie': 'Tie',
+  'debt.estNote': 'Estimated monthly simulation assuming constant monthly compounding.',
+  'debt.rateChip': '{rate}% APR',
+
+  // Net worth history chart
+  'chart.netWorthHistory': 'Net worth history',
+  'chart.netWorthChange': '6-month change',
+  'chart.netWorthCurrent': 'Current',
+  'chart.netWorthEmpty': 'Add accounts to see your net worth history.',
+  'chart.netWorthFxNote': 'Consolidated series estimated with your exchange rate table.',
 };

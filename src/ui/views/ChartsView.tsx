@@ -3,6 +3,7 @@ import {
   DEFAULT_CURRENCIES,
   computeAccountBalances,
   computeFinancialMetrics,
+  computeNetWorthHistory,
   convertMoney,
   createMoney,
   formatMoney,
@@ -248,6 +249,31 @@ export function ChartsView({ snapshot, yearMonth }: ChartsViewProps) {
     intlLocale,
   );
 
+  const netWorthHistory = (() => {
+    if (snapshot.accounts.length === 0) return [];
+    try {
+      return computeNetWorthHistory(
+        snapshot.accounts,
+        snapshot.transactions,
+        recentMonths,
+        snapshot.currencies,
+        snapshot.rateTable,
+      );
+    } catch {
+      return [];
+    }
+  })();
+  const netWorthHasEstimated = netWorthHistory.some(
+    (point) => point.netWorth.netWorth.basis === 'estimated',
+  );
+  const firstNetWorthMinor = netWorthHistory[0]?.netWorth.netWorth.value.minorUnits ?? 0;
+  const lastNetWorthMinor =
+    netWorthHistory[netWorthHistory.length - 1]?.netWorth.netWorth.value.minorUnits ?? 0;
+  const netWorthDeltaMinor = lastNetWorthMinor - firstNetWorthMinor;
+  const nwMin = Math.min(...netWorthHistory.map((p) => p.netWorth.netWorth.value.minorUnits), 0);
+  const nwMax = Math.max(...netWorthHistory.map((p) => p.netWorth.netWorth.value.minorUnits), 1);
+  const nwRange = Math.max(1, nwMax - nwMin);
+
   const currentPoint = monthlySeries[monthlySeries.length - 1] ?? {
     yearMonth,
     label: formatMonthShort(yearMonth, intlLocale),
@@ -413,6 +439,118 @@ export function ChartsView({ snapshot, yearMonth }: ChartsViewProps) {
             {metrics.emergencyFundMonths !== null ? t('bud.emergencyHint') : t('bud.emergencyEmpty')}
           </p>
         </article>
+      </section>
+
+      {/* Net worth 6-month history area/line chart */}
+      <section className="bubble-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-[var(--app-text)]">
+              {t('chart.netWorthHistory')}
+            </h3>
+            {netWorthHistory.length > 0 && (
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-[var(--app-sec)]">
+                <span>
+                  {t('chart.netWorthCurrent')}:{' '}
+                  <strong className="tab-nums text-[var(--app-text)]">
+                    {netWorthHasEstimated ? (
+                      <EstimatedValue
+                        text={formatMoney(createMoney(lastNetWorthMinor, baseDef.code), baseDef, intlLocale)}
+                        explanation={t('chart.netWorthFxNote')}
+                      />
+                    ) : (
+                      formatMoney(createMoney(lastNetWorthMinor, baseDef.code), baseDef, intlLocale)
+                    )}
+                  </strong>
+                </span>
+                <span>
+                  {t('chart.netWorthChange')}:{' '}
+                  <strong
+                    className="tab-nums"
+                    style={{
+                      color: netWorthDeltaMinor >= 0 ? 'var(--app-pos)' : 'var(--app-neg)',
+                    }}
+                  >
+                    {netWorthDeltaMinor > 0 ? '+' : ''}
+                    {formatMoney(createMoney(netWorthDeltaMinor, baseDef.code), baseDef, intlLocale)}
+                  </strong>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {netWorthHistory.length === 0 ? (
+          <p className="mt-4 text-sm text-[var(--app-sec)]">{t('chart.netWorthEmpty')}</p>
+        ) : (
+          <div className="mt-4 w-full overflow-x-auto">
+            {(() => {
+              const w = 600;
+              const h = 188;
+              const pTop = 16;
+              const pBottom = 34;
+              const pX = 28;
+              const plotH = h - pTop - pBottom;
+              const stepX =
+                netWorthHistory.length > 1
+                  ? (w - pX * 2) / (netWorthHistory.length - 1)
+                  : 0;
+              const coords = netWorthHistory.map((point, idx) => {
+                const value = point.netWorth.netWorth.value.minorUnits;
+                const x = pX + idx * stepX;
+                const y = pTop + plotH - ((value - nwMin) / nwRange) * plotH;
+                return { x, y, point };
+              });
+              const linePath = coords
+                .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+                .join(' ');
+              const areaPath = `${linePath} L ${coords[coords.length - 1]!.x.toFixed(1)} ${(pTop + plotH).toFixed(1)} L ${coords[0]!.x.toFixed(1)} ${(pTop + plotH).toFixed(1)} Z`;
+              const zeroY = pTop + plotH - ((0 - nwMin) / nwRange) * plotH;
+
+              return (
+                <svg
+                  viewBox={`0 0 ${w} ${h}`}
+                  role="img"
+                  aria-label={`${t('chart.netWorthHistory')}: ${formatMoney(createMoney(lastNetWorthMinor, baseDef.code), baseDef, intlLocale)}`}
+                  className="h-auto w-full min-w-[280px]"
+                >
+                  <line
+                    x1={pX}
+                    y1={zeroY}
+                    x2={w - pX}
+                    y2={zeroY}
+                    stroke="var(--app-border)"
+                    strokeDasharray="4 4"
+                    strokeWidth="1"
+                  />
+                  <path d={areaPath} fill="var(--app-hero-bg)" fillOpacity="0.12" />
+                  <path
+                    d={linePath}
+                    fill="none"
+                    stroke="var(--app-hero-bg)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  {coords.map(({ x, y, point }) => (
+                    <g key={point.yearMonth}>
+                      <circle cx={x} cy={y} r="4.5" fill="var(--app-accent)" stroke="var(--app-card)" strokeWidth="2" />
+                      <text
+                        x={x}
+                        y={h - 10}
+                        textAnchor="middle"
+                        fontSize="12"
+                        fill="var(--app-sec)"
+                      >
+                        {formatMonthShort(point.yearMonth, intlLocale)}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              );
+            })()}
+          </div>
+        )}
       </section>
 
       {/* 6-month Income vs Expense rounded bar chart */}

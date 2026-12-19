@@ -1,18 +1,21 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertCircle, X } from 'lucide-react';
-import { toMinorUnits } from '../../domain/index.js';
+import { AlertCircle, Trash2, X } from 'lucide-react';
+import { fromMinorUnits, toMinorUnits } from '../../domain/index.js';
 import type { CurrencyCode, CurrencyDecimals, CurrencyDef, SavingsGoal } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface AddGoalModalProps {
   open: boolean;
   currencies: readonly CurrencyDef[];
   defaultCurrency: CurrencyCode;
   locale: AppLocale;
+  initialGoal?: SavingsGoal | null;
   onClose: () => void;
   onSave: (goal: SavingsGoal) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
 }
 
 function parseMajorInput(raw: string, decimals: CurrencyDecimals): number | null {
@@ -40,10 +43,14 @@ export function AddGoalModal({
   currencies,
   defaultCurrency,
   locale,
+  initialGoal = null,
   onClose,
   onSave,
+  onDelete,
 }: AddGoalModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const titleId = useId();
   const nameId = useId();
   const currencyId = useId();
@@ -56,23 +63,40 @@ export function AddGoalModal({
   const [targetInput, setTargetInput] = useState('');
   const [currentInput, setCurrentInput] = useState('');
   const [monthlyInput, setMonthlyInput] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const isEditing = initialGoal !== null;
+
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setCurrency(
-      currencies.some((c) => c.code === defaultCurrency)
-        ? defaultCurrency
-        : (currencies[0]?.code ?? defaultCurrency),
-    );
-    setTargetInput('');
-    setCurrentInput('');
-    setMonthlyInput('');
+    if (initialGoal !== null) {
+      const def = currencies.find((c) => c.code === initialGoal.currency);
+      const toStr = (minor: number) =>
+        def !== undefined
+          ? String(fromMinorUnits({ minorUnits: minor, currency: def.code }, def))
+          : String(minor);
+      setName(initialGoal.name);
+      setCurrency(initialGoal.currency);
+      setTargetInput(toStr(initialGoal.targetMinor));
+      setCurrentInput(toStr(initialGoal.currentMinor));
+      setMonthlyInput(toStr(initialGoal.monthlyContributionMinor));
+    } else {
+      setName('');
+      setCurrency(
+        currencies.some((c) => c.code === defaultCurrency)
+          ? defaultCurrency
+          : (currencies[0]?.code ?? defaultCurrency),
+      );
+      setTargetInput('');
+      setCurrentInput('');
+      setMonthlyInput('');
+    }
+    setConfirmingDelete(false);
     setError(null);
     setSaving(false);
-  }, [open, currencies, defaultCurrency]);
+  }, [open, currencies, defaultCurrency, initialGoal]);
 
   useEffect(() => {
     if (!open) return;
@@ -133,7 +157,7 @@ export function AddGoalModal({
     }
 
     const goal: SavingsGoal = {
-      id: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: initialGoal?.id ?? `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: trimmedName,
       targetMinor,
       currentMinor,
@@ -153,6 +177,20 @@ export function AddGoalModal({
     }
   };
 
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (saving || initialGoal === null || onDelete === undefined) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onDelete(initialGoal.id);
+      onClose();
+    } catch {
+      setError(t('goal.deleteError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
@@ -163,9 +201,11 @@ export function AddGoalModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden"
       >
         <div
@@ -173,7 +213,7 @@ export function AddGoalModal({
           style={{ borderColor: 'var(--app-border)' }}
         >
           <h2 id={titleId} className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-            {t('goal.newTitle')}
+            {isEditing ? t('goal.editTitle') : t('goal.newTitle')}
           </h2>
           <button
             type="button"
@@ -199,7 +239,6 @@ export function AddGoalModal({
             <input
               id={nameId}
               type="text"
-              autoFocus
               placeholder={t('goal.namePlaceholder')}
               value={name}
               onChange={(event) => {
@@ -345,27 +384,88 @@ export function AddGoalModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="app-focus ease-craft min-h-[44px] rounded-xl border px-4 py-2 text-sm font-medium"
+          {isEditing && onDelete !== undefined && confirmingDelete ? (
+            <div
+              className="space-y-3 rounded-xl border p-3.5"
               style={{
-                backgroundColor: 'var(--app-card)',
-                borderColor: 'var(--app-border)',
-                color: 'var(--app-text)',
+                backgroundColor: 'var(--app-elevated)',
+                borderColor: 'var(--app-neg)',
               }}
             >
-              {t('app.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="app-focus btn-accent min-h-[44px] rounded-xl px-5 py-2 text-sm font-semibold"
-            >
-              {t('goal.saveBtn')}
-            </button>
+              <p className="text-xs font-medium" style={{ color: 'var(--app-text)' }}>
+                {t('goal.deleteConfirm')}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmingDelete(false)}
+                  className="app-focus min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--app-card)',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-text)',
+                  }}
+                >
+                  {t('common.cancelDelete')}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    void handleConfirmDelete();
+                  }}
+                  className="app-focus min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+                  style={{ backgroundColor: 'var(--app-neg)' }}
+                >
+                  {t('common.confirmDelete')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+            {isEditing && onDelete !== undefined && !confirmingDelete ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmingDelete(true)}
+                className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium"
+                style={{
+                  backgroundColor: 'var(--app-card)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-neg)',
+                }}
+              >
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('common.delete')}
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="app-focus ease-craft min-h-[44px] rounded-xl border px-4 py-2 text-sm font-medium"
+                style={{
+                  backgroundColor: 'var(--app-card)',
+                  borderColor: 'var(--app-border)',
+                  color: 'var(--app-text)',
+                }}
+              >
+                {t('app.cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="app-focus btn-accent min-h-[44px] rounded-xl px-5 py-2 text-sm font-semibold"
+              >
+                {t('goal.saveBtn')}
+              </button>
+            </div>
           </div>
         </form>
       </div>

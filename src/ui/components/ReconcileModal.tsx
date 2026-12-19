@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
 import {
@@ -10,6 +10,7 @@ import {
 import type { Account, CurrencyDef, Money, Transaction } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface ReconcileModalProps {
   open: boolean;
@@ -42,6 +43,8 @@ export function ReconcileModal({
   onSave,
 }: ReconcileModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const intlLocale = locale === 'es' ? 'es-CO' : 'en-US';
   const titleId = useId();
   const observedInputId = useId();
@@ -140,9 +143,11 @@ export function ReconcileModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card w-full max-w-md overflow-hidden"
       >
         <div
@@ -189,7 +194,6 @@ export function ReconcileModal({
               id={observedInputId}
               type="text"
               inputMode="decimal"
-              autoFocus
               value={observedInput}
               onChange={(event) => {
                 setObservedInput(event.target.value);

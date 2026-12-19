@@ -299,4 +299,71 @@ export const es: TranslationDict = {
 
   // Estimated badge
   'est.badgeLabel': 'est.',
+
+  // Edit / delete shared
+  'common.edit': 'Editar',
+  'common.delete': 'Eliminar',
+  'common.confirmDelete': 'Confirmar eliminación',
+  'common.cancelDelete': 'Mantener',
+
+  // Account edit / delete & investments
+  'acc.editTitle': 'Editar cuenta',
+  'acc.annualRateLabel': 'Tasa anual nominal (%)',
+  'acc.annualRateHint': 'Opcional; usada para estimar el rendimiento anual.',
+  'acc.deleteConfirm': '¿Eliminar esta cuenta? Sus movimientos existentes se conservarán.',
+  'acc.deleteError': 'No se pudo eliminar la cuenta.',
+  'inv.title': 'Inversiones y alto rendimiento',
+  'inv.contributions': 'Aportes netos',
+  'inv.gain': 'Ganancia / pérdida',
+  'inv.returnPct': 'Rentabilidad',
+  'inv.projectedYield': 'Rendimiento anual',
+  'inv.returnNote': 'Estimado comparando saldo actual frente a aportes netos registrados.',
+  'inv.yieldNote': 'Proyección anual simple estimada según la tasa anual configurada.',
+  'inv.fxNote': 'Consolidado estimado usando la tabla de tasas de cambio configurada.',
+  'inv.noRate': 'Sin tasa configurada',
+
+  // Goal edit / delete
+  'goal.editTitle': 'Editar meta de ahorro',
+  'goal.deleteConfirm': '¿Eliminar esta meta de ahorro?',
+  'goal.deleteError': 'No se pudo eliminar la meta.',
+
+  // Debt payoff planner
+  'debt.title': 'Planificador de deudas',
+  'debt.addBtn': 'Agregar deuda',
+  'debt.addTitle': 'Nueva deuda',
+  'debt.editTitle': 'Editar deuda',
+  'debt.empty': 'Aún no hay deudas registradas para simular pagos.',
+  'debt.nameLabel': 'Nombre de la deuda',
+  'debt.currencyLabel': 'Moneda',
+  'debt.balanceLabel': 'Saldo actual',
+  'debt.rateLabel': 'Tasa anual nominal (%)',
+  'debt.minPaymentLabel': 'Pago mínimo mensual',
+  'debt.saveBtn': 'Guardar deuda',
+  'debt.saving': 'Guardando...',
+  'debt.errorInvalid': 'Revisa el nombre, saldo, tasa y pago mínimo.',
+  'debt.deleteConfirm': '¿Eliminar esta deuda del planificador?',
+  'debt.deleteError': 'No se pudo eliminar la deuda.',
+  'debt.extraBudgetLabel': 'Aporte extra mensual',
+  'debt.avalanche': 'Avalancha',
+  'debt.snowball': 'Bola de nieve',
+  'debt.avalancheDesc': 'Mayor tasa primero',
+  'debt.snowballDesc': 'Menor saldo primero',
+  'debt.monthsToPayoff': 'Plazo',
+  'debt.monthsUnit': 'meses',
+  'debt.unpaid': 'No liquida en plazo',
+  'debt.totalInterest': 'Intereses totales',
+  'debt.payoffOrder': 'Orden de salida',
+  'debt.interestSaved': 'Intereses ahorrados con avalancha',
+  'debt.monthsSaved': 'Meses ahorrados con avalancha',
+  'debt.recommended': 'Sugerida',
+  'debt.tie': 'Empate',
+  'debt.estNote': 'Simulación mensual estimada con interés compuesto mensual constante.',
+  'debt.rateChip': '{rate}% anual',
+
+  // Net worth history chart
+  'chart.netWorthHistory': 'Evolución de patrimonio neto',
+  'chart.netWorthChange': 'Cambio 6 meses',
+  'chart.netWorthCurrent': 'Actual',
+  'chart.netWorthEmpty': 'Agrega cuentas para ver la evolución de tu patrimonio.',
+  'chart.netWorthFxNote': 'Serie consolidada estimada con tu tabla de tasas de cambio.',
 };

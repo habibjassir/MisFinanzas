@@ -256,4 +256,38 @@ describe('createDexieRepository (IndexedDB)', () => {
     const persisted = await repo.loadSnapshot();
     expect(persisted.preferences).toEqual(cleared.preferences);
   });
+
+  it('upserts and deletes debts in IndexedDB while recording outbox entries', async () => {
+    const repo = createDexieRepository(openDb());
+    const initial = await repo.loadSnapshot();
+    expect(initial.debts.length).toBeGreaterThanOrEqual(2);
+
+    await repo.upsertDebt({
+      id: 'debt-test-1',
+      name: 'Préstamo hogar',
+      balanceMinor: 5000000,
+      currency: 'COP',
+      annualRateBps: 1600,
+      minimumPaymentMinor: 250000,
+    });
+
+    const afterInsert = await repo.loadSnapshot();
+    expect(afterInsert.debts.some((d) => d.id === 'debt-test-1')).toBe(true);
+    let outbox = await repo.listOutbox();
+    expect(outbox.find((o) => o.id === 'debts:debt-test-1')).toMatchObject({
+      entity: 'debts',
+      entityId: 'debt-test-1',
+      op: 'upsert',
+    });
+
+    await repo.deleteDebt('debt-test-1');
+    const afterDelete = await repo.loadSnapshot();
+    expect(afterDelete.debts.some((d) => d.id === 'debt-test-1')).toBe(false);
+    outbox = await repo.listOutbox();
+    expect(outbox.find((o) => o.id === 'debts:debt-test-1')).toMatchObject({
+      entity: 'debts',
+      entityId: 'debt-test-1',
+      op: 'delete',
+    });
+  });
 });

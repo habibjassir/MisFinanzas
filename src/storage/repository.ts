@@ -2,6 +2,7 @@ import {
   registerCustomCurrency,
   type Account,
   type CurrencyDef,
+  type DebtItem,
   type ExchangeRateTable,
   type RecurrenceRule,
   type SavingsGoal,
@@ -29,6 +30,8 @@ export interface FinanceRepository {
   upsertCategory(category: CategoryDef): Promise<void>;
   upsertGoal(goal: SavingsGoal): Promise<void>;
   deleteGoal(id: string): Promise<void>;
+  upsertDebt(debt: DebtItem): Promise<void>;
+  deleteDebt(id: string): Promise<void>;
   upsertRecurrence(rule: RecurrenceRule): Promise<void>;
   addCurrency(currency: CurrencyDef, rateToBase: number): Promise<void>;
   saveRateTable(rateTable: ExchangeRateTable): Promise<void>;
@@ -290,6 +293,22 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
       });
     },
 
+    async upsertDebt(debt: DebtItem): Promise<void> {
+      await ensureSeeded();
+      await db.transaction('rw', [db.debts, db.syncOutbox], async () => {
+        await db.debts.put(cloneValue(debt));
+        await db.syncOutbox.put(makeOutboxItem('debts', debt.id, 'upsert'));
+      });
+    },
+
+    async deleteDebt(id: string): Promise<void> {
+      await ensureSeeded();
+      await db.transaction('rw', [db.debts, db.syncOutbox], async () => {
+        await db.debts.delete(id);
+        await db.syncOutbox.put(makeOutboxItem('debts', id, 'delete'));
+      });
+    },
+
     async upsertRecurrence(rule: RecurrenceRule): Promise<void> {
       await ensureSeeded();
       await db.transaction('rw', [db.recurrences, db.syncOutbox], async () => {
@@ -518,6 +537,22 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
         goals: state.goals.filter((goal) => goal.id !== id),
       };
       recordOutbox('goals', id, 'delete');
+    },
+
+    async upsertDebt(debt: DebtItem): Promise<void> {
+      state = {
+        ...state,
+        debts: upsertById(state.debts, debt),
+      };
+      recordOutbox('debts', debt.id, 'upsert');
+    },
+
+    async deleteDebt(id: string): Promise<void> {
+      state = {
+        ...state,
+        debts: state.debts.filter((debt) => debt.id !== id),
+      };
+      recordOutbox('debts', id, 'delete');
     },
 
     async upsertRecurrence(rule: RecurrenceRule): Promise<void> {

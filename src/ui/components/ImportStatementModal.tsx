@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { AlertCircle, Upload, X } from 'lucide-react';
 import { formatMoney } from '../../domain/index.js';
@@ -8,6 +8,7 @@ import { normalizeStatementRows, parseCsv } from '../../importExport/codec.js';
 import type { StatementImportPreview, StatementRow } from '../../importExport/contracts.js';
 import { readStatementFile } from '../../importExport/fileReaders.js';
 import type { AppLocale, CategoryDef } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface ImportStatementModalProps {
   open: boolean;
@@ -88,6 +89,8 @@ export function ImportStatementModal({
   onImport,
 }: ImportStatementModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const titleId = useId();
   const accountIdField = useId();
   const fileId = useId();
@@ -215,9 +218,11 @@ export function ImportStatementModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden"
       >
         <div

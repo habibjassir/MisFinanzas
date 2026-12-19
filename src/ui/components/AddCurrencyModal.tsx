@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { registerCustomCurrency } from '../../domain/index.js';
 import type { CurrencyCode, CurrencyDecimals, CurrencyDef } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface AddCurrencyModalProps {
   open: boolean;
@@ -33,6 +34,8 @@ export function AddCurrencyModal({
   onSave,
 }: AddCurrencyModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const titleId = useId();
   const codeId = useId();
   const symbolId = useId();
@@ -123,9 +126,11 @@ export function AddCurrencyModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card w-full max-w-md overflow-hidden"
       >
         <div
@@ -160,7 +165,6 @@ export function AddCurrencyModal({
               <input
                 id={codeId}
                 type="text"
-                autoFocus
                 maxLength={10}
                 placeholder="GBP"
                 value={code}

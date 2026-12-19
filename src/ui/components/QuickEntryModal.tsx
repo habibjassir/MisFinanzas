@@ -11,6 +11,7 @@ import {
 import { getTranslator, type TranslationKey } from '../../i18n/index.js';
 import type { AppLocale, CategoryDef } from '../../storage/types.js';
 import { CategoryIcon } from './CategoryIcon.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface QuickEntryModalProps {
   open: boolean;
@@ -51,6 +52,8 @@ export function QuickEntryModal({
   onSave,
 }: QuickEntryModalProps) {
   const t = useMemo(() => getTranslator(locale), [locale]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const intlLocale = locale === 'es' ? 'es-CO' : 'en-US';
 
   const titleId = useId();
@@ -290,9 +293,11 @@ export function QuickEntryModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className="bubble-card w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >

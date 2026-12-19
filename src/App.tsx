@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   Account,
   CurrencyDef,
+  DebtItem,
   ExchangeRateTable,
   Money,
   SavingsGoal,
@@ -31,6 +32,7 @@ import { createSupabaseTransport, runCloudSync } from './sync/syncEngine.js';
 import { AppShell, type AppTab } from './ui/AppShell.js';
 import { AddAccountModal } from './ui/components/AddAccountModal.js';
 import { AddCurrencyModal } from './ui/components/AddCurrencyModal.js';
+import { AddDebtModal } from './ui/components/AddDebtModal.js';
 import { AddGoalModal } from './ui/components/AddGoalModal.js';
 import { CalculatorModal } from './ui/components/CalculatorModal.js';
 import { ImportStatementModal } from './ui/components/ImportStatementModal.js';
@@ -149,8 +151,12 @@ export function App({ repository }: AppProps) {
   } | null>(null);
   const [addCurrencyOpen, setAddCurrencyOpen] = useState(false);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [addGoalOpen, setAddGoalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
+  const [debtModalOpen, setDebtModalOpen] = useState(false);
+  const [editingDebt, setEditingDebt] = useState<DebtItem | null>(null);
   const [importStatementOpen, setImportStatementOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
@@ -272,9 +278,41 @@ export function App({ repository }: AppProps) {
     [repo, refreshState],
   );
 
+  const handleDeleteAccount = useCallback(
+    async (id: string): Promise<void> => {
+      await repo.deleteAccount(id);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
   const handleSaveGoal = useCallback(
     async (goal: SavingsGoal): Promise<void> => {
       await repo.upsertGoal(goal);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleDeleteGoal = useCallback(
+    async (id: string): Promise<void> => {
+      await repo.deleteGoal(id);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleSaveDebt = useCallback(
+    async (debt: DebtItem): Promise<void> => {
+      await repo.upsertDebt(debt);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleDeleteDebt = useCallback(
+    async (id: string): Promise<void> => {
+      await repo.deleteDebt(id);
       await refreshState();
     },
     [repo, refreshState],
@@ -501,7 +539,14 @@ export function App({ repository }: AppProps) {
             setReconcileTarget({ account, balance })
           }
           onOpenAddCurrency={() => setAddCurrencyOpen(true)}
-          onOpenAddAccount={() => setAddAccountOpen(true)}
+          onOpenAddAccount={() => {
+            setEditingAccount(null);
+            setAddAccountOpen(true);
+          }}
+          onEditAccount={(account) => {
+            setEditingAccount(account);
+            setAddAccountOpen(true);
+          }}
           onOpenTransfer={() => setTransferOpen(true)}
         />
       )}
@@ -511,7 +556,22 @@ export function App({ repository }: AppProps) {
           snapshot={snapshot}
           yearMonth={yearMonth}
           onUpdateCategoryBudget={handleUpdateCategoryBudget}
-          onOpenAddGoal={() => setAddGoalOpen(true)}
+          onOpenAddGoal={() => {
+            setEditingGoal(null);
+            setAddGoalOpen(true);
+          }}
+          onEditGoal={(goal) => {
+            setEditingGoal(goal);
+            setAddGoalOpen(true);
+          }}
+          onOpenAddDebt={() => {
+            setEditingDebt(null);
+            setDebtModalOpen(true);
+          }}
+          onEditDebt={(debt) => {
+            setEditingDebt(debt);
+            setDebtModalOpen(true);
+          }}
         />
       )}
 
@@ -590,8 +650,13 @@ export function App({ repository }: AppProps) {
         currencies={snapshot.currencies}
         defaultCurrency={snapshot.preferences.baseCurrency}
         locale={snapshot.preferences.locale}
-        onClose={() => setAddAccountOpen(false)}
+        initialAccount={editingAccount}
+        onClose={() => {
+          setAddAccountOpen(false);
+          setEditingAccount(null);
+        }}
         onSave={handleSaveAccount}
+        onDelete={handleDeleteAccount}
       />
 
       <TransferModal
@@ -609,8 +674,27 @@ export function App({ repository }: AppProps) {
         currencies={snapshot.currencies}
         defaultCurrency={snapshot.preferences.baseCurrency}
         locale={snapshot.preferences.locale}
-        onClose={() => setAddGoalOpen(false)}
+        initialGoal={editingGoal}
+        onClose={() => {
+          setAddGoalOpen(false);
+          setEditingGoal(null);
+        }}
         onSave={handleSaveGoal}
+        onDelete={handleDeleteGoal}
+      />
+
+      <AddDebtModal
+        open={debtModalOpen}
+        currencies={snapshot.currencies}
+        defaultCurrency={snapshot.preferences.baseCurrency}
+        locale={snapshot.preferences.locale}
+        initialDebt={editingDebt}
+        onClose={() => {
+          setDebtModalOpen(false);
+          setEditingDebt(null);
+        }}
+        onSave={handleSaveDebt}
+        onDelete={handleDeleteDebt}
       />
 
       <ImportStatementModal
