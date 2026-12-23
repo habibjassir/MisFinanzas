@@ -78,11 +78,11 @@ function resolveCategoryLabel(
   locale: Locale,
   t: ReturnType<typeof getTranslator>,
 ): string {
-  if (category?.nameKey !== undefined && isTranslationKey(locale, category.nameKey)) {
-    return t(category.nameKey);
-  }
   if (category?.customName !== undefined && category.customName.trim().length > 0) {
     return category.customName;
+  }
+  if (category?.nameKey !== undefined && isTranslationKey(locale, category.nameKey)) {
+    return t(category.nameKey);
   }
   return t('cat.other');
 }

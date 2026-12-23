@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Info,
+  Pencil,
   Plus,
 } from 'lucide-react';
 import {
@@ -26,6 +27,8 @@ export interface HomeViewProps {
   yearMonth: string;
   onChangeMonth: (ym: string) => void;
   onSelectCategory: (cat: CategoryDef) => void;
+  onOpenAddCategory: (kind: 'expense' | 'income') => void;
+  onEditCategory: (cat: CategoryDef) => void;
   onOpenClearSample: () => void;
   onOpenQuickEntry: () => void;
 }
@@ -69,9 +72,12 @@ export function HomeView({
   yearMonth,
   onChangeMonth,
   onSelectCategory,
+  onOpenAddCategory,
+  onEditCategory,
   onOpenClearSample,
   onOpenQuickEntry,
 }: HomeViewProps) {
+  const [editingCategories, setEditingCategories] = useState(false);
   const locale = snapshot.preferences.locale;
   const t = useMemo(() => getTranslator(locale), [locale]);
   const intlLocale = locale === 'es' ? 'es-CO' : 'en-US';
@@ -270,8 +276,10 @@ export function HomeView({
     const total = categoryTotals.get(cat.id) ?? { minorUnits: 0, isEstimated: false };
     const formattedTotal = formatAmount(total.minorUnits);
     const label = resolveCategoryLabel(cat);
+    const tileAction = () => (editingCategories ? onEditCategory(cat) : onSelectCategory(cat));
+    const editBorderStyle = editingCategories ? '1.5px dashed var(--app-accent)' : undefined;
 
-    if (total.isEstimated) {
+    if (total.isEstimated && !editingCategories) {
       return (
         <div
           key={cat.id}
@@ -279,7 +287,7 @@ export function HomeView({
         >
           <button
             type="button"
-            onClick={() => onSelectCategory(cat)}
+            onClick={tileAction}
             aria-label={`${label}, ~${formattedTotal}`}
             className="bubble-tile app-focus absolute inset-0 w-full h-full"
             style={{ backgroundColor: `var(--cat-${cat.colorKey}-bg)` }}
@@ -312,11 +320,26 @@ export function HomeView({
       <button
         key={cat.id}
         type="button"
-        onClick={() => onSelectCategory(cat)}
-        className="bubble-tile app-focus flex flex-col items-start justify-between gap-3 p-4 text-left min-h-[104px]"
-        style={{ backgroundColor: `var(--cat-${cat.colorKey}-bg)` }}
+        onClick={tileAction}
+        aria-label={editingCategories ? `${t('home.editCategories')} ${label}` : undefined}
+        className="bubble-tile app-focus relative flex flex-col items-start justify-between gap-3 p-4 text-left min-h-[104px]"
+        style={{
+          backgroundColor: `var(--cat-${cat.colorKey}-bg)`,
+          ...(editBorderStyle !== undefined ? { border: editBorderStyle } : {}),
+        }}
       >
-        <CategoryIcon colorKey={cat.colorKey} size="md" />
+        <div className="flex w-full items-start justify-between gap-2">
+          <CategoryIcon colorKey={cat.colorKey} size="md" />
+          {editingCategories && (
+            <span
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+              style={{ backgroundColor: 'var(--app-card)', color: 'var(--app-text)' }}
+              aria-hidden="true"
+            >
+              <Pencil size={13} strokeWidth={2} />
+            </span>
+          )}
+        </div>
         <div className="w-full min-w-0">
           <p
             className="text-sm font-semibold truncate"
@@ -328,12 +351,40 @@ export function HomeView({
             className="text-xs font-medium tab-nums mt-0.5 truncate"
             style={{ color: 'var(--app-sec)' }}
           >
-            {formattedTotal}
+            {total.isEstimated ? `~${formattedTotal}` : formattedTotal}
           </p>
         </div>
       </button>
     );
   };
+
+  const renderAddTile = (kind: 'expense' | 'income') => (
+    <button
+      key={`add-${kind}`}
+      type="button"
+      onClick={() => onOpenAddCategory(kind)}
+      aria-label={`${t('home.addCategoryTile')} ${kind === 'expense' ? t('catModal.kindExpense') : t('catModal.kindIncome')}`}
+      className="app-focus ease-craft flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center hover:opacity-90"
+      style={{
+        backgroundColor: 'var(--app-elevated)',
+        borderStyle: 'dashed',
+        borderWidth: '1.5px',
+        borderColor: 'var(--app-border)',
+        color: 'var(--app-sec)',
+      }}
+    >
+      <span
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: 'var(--app-card)', color: 'var(--app-text)' }}
+        aria-hidden="true"
+      >
+        <Plus size={18} strokeWidth={2} />
+      </span>
+      <span className="text-xs font-semibold" style={{ color: 'var(--app-text)' }}>
+        {t('home.addCategoryTile')}
+      </span>
+    </button>
+  );
 
   return (
     <div className="space-y-6 pb-6">
@@ -451,16 +502,33 @@ export function HomeView({
       </section>
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-            {t('home.expensesTitle')}
-          </h2>
-          <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
-            {t('home.tapToAdd')}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
+              {t('home.expensesTitle')}
+            </h2>
+            <span className="text-xs" style={{ color: 'var(--app-muted)' }}>
+              {editingCategories ? t('catModal.editTileHint') : t('home.tapToAdd')}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-pressed={editingCategories}
+            onClick={() => setEditingCategories((prev) => !prev)}
+            className="app-focus ease-craft inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold"
+            style={{
+              backgroundColor: editingCategories ? 'var(--app-hero-bg)' : 'var(--app-card)',
+              borderColor: editingCategories ? 'var(--app-hero-bg)' : 'var(--app-border)',
+              color: editingCategories ? 'var(--app-hero-fg)' : 'var(--app-text)',
+            }}
+          >
+            {!editingCategories && <Pencil size={13} strokeWidth={2} aria-hidden="true" />}
+            <span>{editingCategories ? t('home.doneEditing') : t('home.editCategories')}</span>
+          </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {expenseCategories.map(renderCategoryCard)}
+          {renderAddTile('expense')}
         </div>
       </section>
 
@@ -470,6 +538,7 @@ export function HomeView({
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {incomeCategories.map(renderCategoryCard)}
+          {renderAddTile('income')}
         </div>
       </section>
 

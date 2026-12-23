@@ -33,3 +33,7 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
   - Edición y eliminación con confirmación en dos pasos de cuentas existentes (incluyendo tasa anual opcional) y metas de ahorro.
   - Trampa y restauración de foco por teclado en todos los modales.
   - Configuración de Capacitor para Android con compilación exclusivamente bajo demanda en GitHub Actions (`.apk` de prueba y `.aab` de publicación).
+- Cajitas de categorías personalizables y variables opcionales de nube en Android:
+  - Modo **Editar** / **Listo** en **Inicio** y cajita **+ Agregar** en **Gastos** e **Ingresos**.
+  - Modal para crear, editar (nombre, tipo, color/ícono pastel entre 11 estilos y presupuesto mensual opcional) y eliminar cajitas con confirmación en dos pasos sin perder los movimientos previos.
+  - Soporte opcional de variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el workflow Android de GitHub Actions.

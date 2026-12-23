@@ -39,7 +39,7 @@ Para conservar la cuota del repositorio privado (donde `1` minuto de ejecutor Wi
 | Flujo | Cuándo corre | Runner | Qué ejecuta | Costo estimado |
 | --- | --- | --- | --- | --- |
 | Verificación base (`CI`) | En cada PR y en pushes a `main` (no se re-ejecuta al hacer merge a `develop`) | Linux (`ubuntu-latest`) | `npm run typecheck`, `npm test`, `npm run verify` y build de la PWA | Bajo (1× por minuto) |
-| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch` en `.github/workflows/android-build.yml`) | Linux (`ubuntu-latest`) | `npm run verify`, `npx cap add android`, `npx cap sync android` y Gradle (`assembleDebug` o `bundleRelease` con firma opcional por secretos) | Bajo, solo al solicitar compilación |
+| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch` en `.github/workflows/android-build.yml`) | Linux (`ubuntu-latest`) | `npm run typecheck && npm test`, `npm run build` (inyectando `vars.VITE_SUPABASE_*` opcionales), `npx cap add android`, `npx cap sync android` y Gradle (`assembleDebug` o `bundleRelease` con firma opcional por secretos) | Bajo, solo al solicitar compilación |
 
 **Regla estricta de binarios:** Ningún instalador o binario móvil (`.aab`/`.apk`) se compila localmente; todos nacen exclusivamente en GitHub Actions.
 

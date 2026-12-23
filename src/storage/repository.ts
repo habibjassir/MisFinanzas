@@ -28,6 +28,7 @@ export interface FinanceRepository {
   upsertAccount(account: Account): Promise<void>;
   deleteAccount(id: string): Promise<void>;
   upsertCategory(category: CategoryDef): Promise<void>;
+  deleteCategory(id: string): Promise<void>;
   upsertGoal(goal: SavingsGoal): Promise<void>;
   deleteGoal(id: string): Promise<void>;
   upsertDebt(debt: DebtItem): Promise<void>;
@@ -277,6 +278,14 @@ export function createDexieRepository(db: MisFinanzasDB = new MisFinanzasDB()): 
       });
     },
 
+    async deleteCategory(id: string): Promise<void> {
+      await ensureSeeded();
+      await db.transaction('rw', [db.categories, db.syncOutbox], async () => {
+        await db.categories.delete(id);
+        await db.syncOutbox.put(makeOutboxItem('categories', id, 'delete'));
+      });
+    },
+
     async upsertGoal(goal: SavingsGoal): Promise<void> {
       await ensureSeeded();
       await db.transaction('rw', [db.goals, db.syncOutbox], async () => {
@@ -521,6 +530,14 @@ export function createMemoryRepository(initial?: FinanceSnapshot): FinanceReposi
         categories: upsertById(state.categories, category),
       };
       recordOutbox('categories', category.id, 'upsert');
+    },
+
+    async deleteCategory(id: string): Promise<void> {
+      state = {
+        ...state,
+        categories: state.categories.filter((category) => category.id !== id),
+      };
+      recordOutbox('categories', id, 'delete');
     },
 
     async upsertGoal(goal: SavingsGoal): Promise<void> {

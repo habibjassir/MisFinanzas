@@ -347,6 +347,26 @@ export type TranslationKey =
   | 'chart.netWorthChange'
   | 'chart.netWorthCurrent'
   | 'chart.netWorthEmpty'
-  | 'chart.netWorthFxNote';
+  | 'chart.netWorthFxNote'
+  // Customizable categories
+  | 'home.editCategories'
+  | 'home.doneEditing'
+  | 'home.addCategoryTile'
+  | 'catModal.newTitle'
+  | 'catModal.editTitle'
+  | 'catModal.nameLabel'
+  | 'catModal.namePlaceholder'
+  | 'catModal.kindLabel'
+  | 'catModal.kindExpense'
+  | 'catModal.kindIncome'
+  | 'catModal.styleLabel'
+  | 'catModal.budgetLabel'
+  | 'catModal.budgetHint'
+  | 'catModal.saveBtn'
+  | 'catModal.saving'
+  | 'catModal.errorInvalid'
+  | 'catModal.deleteConfirm'
+  | 'catModal.deleteError'
+  | 'catModal.editTileHint';
 
 export type TranslationDict = Record<TranslationKey, string>;

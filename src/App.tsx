@@ -35,6 +35,7 @@ import { AddCurrencyModal } from './ui/components/AddCurrencyModal.js';
 import { AddDebtModal } from './ui/components/AddDebtModal.js';
 import { AddGoalModal } from './ui/components/AddGoalModal.js';
 import { CalculatorModal } from './ui/components/CalculatorModal.js';
+import { CategoryModal } from './ui/components/CategoryModal.js';
 import { ImportStatementModal } from './ui/components/ImportStatementModal.js';
 import { OnboardingTour } from './ui/components/OnboardingTour.js';
 import { QuickEntryModal } from './ui/components/QuickEntryModal.js';
@@ -157,6 +158,9 @@ export function App({ repository }: AppProps) {
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [debtModalOpen, setDebtModalOpen] = useState(false);
   const [editingDebt, setEditingDebt] = useState<DebtItem | null>(null);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<CategoryDef | null>(null);
+  const [categoryDefaultKind, setCategoryDefaultKind] = useState<'expense' | 'income'>('expense');
   const [importStatementOpen, setImportStatementOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
@@ -313,6 +317,22 @@ export function App({ repository }: AppProps) {
   const handleDeleteDebt = useCallback(
     async (id: string): Promise<void> => {
       await repo.deleteDebt(id);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleSaveCategory = useCallback(
+    async (category: CategoryDef): Promise<void> => {
+      await repo.upsertCategory(category);
+      await refreshState();
+    },
+    [repo, refreshState],
+  );
+
+  const handleDeleteCategory = useCallback(
+    async (id: string): Promise<void> => {
+      await repo.deleteCategory(id);
       await refreshState();
     },
     [repo, refreshState],
@@ -502,6 +522,10 @@ export function App({ repository }: AppProps) {
         ) ?? null
       : null;
 
+  const baseCurrencyDef = snapshot.currencies.find(
+    (cur) => cur.code === snapshot.preferences.baseCurrency,
+  );
+
   return (
     <AppShell
       activeTab={activeTab}
@@ -517,6 +541,16 @@ export function App({ repository }: AppProps) {
           yearMonth={yearMonth}
           onChangeMonth={setYearMonth}
           onSelectCategory={setSelectedCategory}
+          onOpenAddCategory={(kind) => {
+            setEditingCategory(null);
+            setCategoryDefaultKind(kind);
+            setCategoryModalOpen(true);
+          }}
+          onEditCategory={(cat) => {
+            setEditingCategory(cat);
+            setCategoryDefaultKind(cat.kind);
+            setCategoryModalOpen(true);
+          }}
           onOpenClearSample={() => void handleClearSampleData()}
           onOpenQuickEntry={() => setQuickEntryOpen(true)}
         />
@@ -695,6 +729,20 @@ export function App({ repository }: AppProps) {
         }}
         onSave={handleSaveDebt}
         onDelete={handleDeleteDebt}
+      />
+
+      <CategoryModal
+        open={categoryModalOpen}
+        initialCategory={editingCategory}
+        defaultKind={categoryDefaultKind}
+        baseCurrencyDef={baseCurrencyDef}
+        locale={snapshot.preferences.locale}
+        onClose={() => {
+          setCategoryModalOpen(false);
+          setEditingCategory(null);
+        }}
+        onSave={handleSaveCategory}
+        onDelete={handleDeleteCategory}
       />
 
       <ImportStatementModal
