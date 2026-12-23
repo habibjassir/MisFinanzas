@@ -38,8 +38,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify types, tests, and PWA build
-        run: npm run verify
+      - name: Typecheck and run tests
+        run: npm run typecheck && npm test
+
+      - name: Build PWA bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
 
       - name: Add and sync Capacitor Android project
         run: |

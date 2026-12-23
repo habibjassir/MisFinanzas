@@ -285,4 +285,39 @@ describe('createMemoryRepository', () => {
     expect(afterDelete.debts).toHaveLength(baseCount);
     expect((await repo.listOutbox()).find((o) => o.id === 'debts:debt-car')?.op).toBe('delete');
   });
+
+  it('creates, updates, and deletes categories while tracking outbox entries', async () => {
+    const repo = createMemoryRepository(createSampleSnapshot());
+    const initial = await repo.loadSnapshot();
+    const baseCount = initial.categories.length;
+
+    await repo.upsertCategory({
+      id: 'cat-pets',
+      customName: 'Mascotas',
+      kind: 'expense',
+      colorKey: 'home',
+      budgetMinor: 150000,
+    });
+    const afterInsert = await repo.loadSnapshot();
+    expect(afterInsert.categories).toHaveLength(baseCount + 1);
+    expect(afterInsert.categories.find((c) => c.id === 'cat-pets')?.customName).toBe('Mascotas');
+
+    await repo.upsertCategory({
+      id: 'cat-pets',
+      customName: 'Veterinario y mascotas',
+      kind: 'expense',
+      colorKey: 'health',
+      budgetMinor: 200000,
+    });
+    const afterUpdate = await repo.loadSnapshot();
+    expect(afterUpdate.categories.find((c) => c.id === 'cat-pets')?.customName).toBe(
+      'Veterinario y mascotas',
+    );
+    expect(afterUpdate.categories.find((c) => c.id === 'cat-pets')?.colorKey).toBe('health');
+
+    await repo.deleteCategory('cat-pets');
+    const afterDelete = await repo.loadSnapshot();
+    expect(afterDelete.categories).toHaveLength(baseCount);
+    expect((await repo.listOutbox()).find((o) => o.id === 'categories:cat-pets')?.op).toBe('delete');
+  });
 });

@@ -33,7 +33,7 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Seguimientos menores para próximos incrementos:** ambigüedad de coma simple (`"48,500"`) cuando `decimals === 0`, verificación remota RLS con dos cuentas independientes en Supabase, edición/eliminación de cuentas y metas en interfaz y editor visual de reglas de auto-categorización.
 
 ### Incremento 004 — Planificador de deudas, inversiones avanzadas y Capacitor Android
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:**
   - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con gestión completa de deudas y proyecciones marcadas como `~Estimado`.
   - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers (`src/domain/analytics.ts`).
@@ -41,7 +41,16 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
   - Edición y eliminación con confirmación en dos pasos de cuentas, metas y deudas, más trampa/restauración de foco accesible en todos los modales.
   - Integración de Capacitor y workflow manual bajo demanda en GitHub Actions (`.github/workflows/android-build.yml`, `ubuntu-latest`) para generar `.apk`/`.aab`.
 - **Requerimientos abordados:** `RF-004`, `RF-012`, `RF-014`, `RF-016`, `RF-023`, `RNF-002`, `RNF-005`.
-- **Seguimientos para próximos incrementos (Incremento 005):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos y ampliación de pruebas de `LAW-03` (self-transfer) y `LAW-08` (desempates y deudas sin liquidar en plazo).
+
+### Incremento 005 — Cajitas de categorías personalizables y variables Supabase en Android
+- **Estado:** `Hecho (pendiente de PR)`
+- **Alcance:**
+  - Botón discreto `Editar` / `Listo` en **Inicio** y cajita punteada `+ Agregar` en **Gastos** e **Ingresos**.
+  - Modal `CategoryModal` para crear, editar (nombre, tipo, 11 colores/íconos pastel y presupuesto mensual opcional) y eliminar cajitas con confirmación en dos pasos conservando el historial de movimientos.
+  - Método `deleteCategory` en `FinanceRepository` (IndexedDB y memoria) con cola `syncOutbox`.
+  - Soporte opcional de `vars.VITE_SUPABASE_URL` y `vars.VITE_SUPABASE_PUBLISHABLE_KEY` en `.github/workflows/android-build.yml` (manteniendo pruebas unitarias aisladas sin variables de nube).
+- **Requerimientos abordados:** `RF-005`, `RF-012`, `RF-018`, `RNF-005`.
+- **Seguimientos para próximos incrementos (Incremento 006):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos, prefijo `~` en `Cambio 6 meses` de `ChartsView` y actualización de acciones GitHub a `setup-java@v5` / Node 24.
 
 ## Fuera de alcance actual
 

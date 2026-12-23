@@ -290,4 +290,37 @@ describe('createDexieRepository (IndexedDB)', () => {
       op: 'delete',
     });
   });
+
+  it('creates, updates, and deletes categories in IndexedDB while recording outbox entries', async () => {
+    const repo = createDexieRepository(openDb());
+    const initial = await repo.loadSnapshot();
+
+    await repo.upsertCategory({
+      id: 'cat-pets-dx',
+      customName: 'Mascotas',
+      kind: 'expense',
+      colorKey: 'fun',
+      budgetMinor: 120000,
+    });
+
+    const afterInsert = await repo.loadSnapshot();
+    expect(afterInsert.categories.some((c) => c.id === 'cat-pets-dx')).toBe(true);
+    let outbox = await repo.listOutbox();
+    expect(outbox.find((o) => o.id === 'categories:cat-pets-dx')).toMatchObject({
+      entity: 'categories',
+      entityId: 'cat-pets-dx',
+      op: 'upsert',
+    });
+
+    await repo.deleteCategory('cat-pets-dx');
+    const afterDelete = await repo.loadSnapshot();
+    expect(afterDelete.categories.length).toBe(initial.categories.length);
+    expect(afterDelete.categories.some((c) => c.id === 'cat-pets-dx')).toBe(false);
+    outbox = await repo.listOutbox();
+    expect(outbox.find((o) => o.id === 'categories:cat-pets-dx')).toMatchObject({
+      entity: 'categories',
+      entityId: 'cat-pets-dx',
+      op: 'delete',
+    });
+  });
 });

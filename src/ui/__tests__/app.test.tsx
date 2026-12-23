@@ -694,4 +694,80 @@ describe('App integration flows', () => {
     });
     expect(addAccountBtn).toHaveFocus();
   });
+
+  it('adds a custom expense category from HomeView and logs an expense into it', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar Gasto' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Nueva categoría' })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la categoría'), {
+      target: { value: 'Mascotas' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salud' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar categoría' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const petsTile = await screen.findByRole('button', { name: /Mascotas/i });
+    fireEvent.click(petsTile);
+
+    const calcDialog = await screen.findByRole('dialog');
+    expect(within(calcDialog).getByRole('heading', { name: 'Mascotas' })).toBeInTheDocument();
+    fireEvent.click(within(calcDialog).getByRole('button', { name: '5' }));
+    fireEvent.click(within(calcDialog).getByRole('button', { name: '0' }));
+    fireEvent.click(within(calcDialog).getByRole('button', { name: '0' }));
+    fireEvent.click(within(calcDialog).getByRole('button', { name: '0' }));
+    fireEvent.click(within(calcDialog).getByRole('button', { name: '0' }));
+    fireEvent.click(within(calcDialog).getByRole('button', { name: 'Guardar movimiento' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByRole('button', { name: /Mascotas/i })).toHaveTextContent('50.000');
+  });
+
+  it('edits and deletes a category in HomeView edit mode while keeping historical transactions', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    const initialTxCount = (await repo.loadSnapshot()).transactions.length;
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Comida' }));
+    const editDialog = await screen.findByRole('dialog');
+    expect(within(editDialog).getByRole('heading', { name: 'Editar categoría' })).toBeInTheDocument();
+
+    fireEvent.change(within(editDialog).getByLabelText('Nombre de la categoría'), {
+      target: { value: 'Mercado y cafés' },
+    });
+    fireEvent.click(within(editDialog).getByRole('button', { name: 'Guardar categoría' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByRole('button', { name: 'Editar Mercado y cafés' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Mercado y cafés' }));
+    const deleteDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Confirmar eliminación' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: 'Editar Mercado y cafés' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    const saved = await repo.loadSnapshot();
+    expect(saved.categories.some((c) => c.id === 'food')).toBe(false);
+    expect(saved.transactions).toHaveLength(initialTxCount);
+  });
 });
