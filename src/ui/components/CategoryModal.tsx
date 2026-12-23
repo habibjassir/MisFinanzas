@@ -5,6 +5,12 @@ import { fromMinorUnits, toMinorUnits } from '../../domain/index.js';
 import type { CurrencyDecimals, CurrencyDef } from '../../domain/index.js';
 import { getTranslator, type TranslationKey } from '../../i18n/index.js';
 import type { AppLocale, CategoryColorKey, CategoryDef } from '../../storage/types.js';
+import {
+  DEFAULT_ICON_ID_BY_COLOR,
+  ICON_GROUPS,
+  parseCategoryIconKey,
+  type IconGroupId,
+} from '../data/iconCatalog.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { CategoryIcon } from './CategoryIcon.js';
 
@@ -32,6 +38,30 @@ const COLOR_OPTIONS: readonly { readonly key: CategoryColorKey; readonly labelKe
   { key: 'invest', labelKey: 'cat.invest' },
   { key: 'other', labelKey: 'cat.other' },
 ];
+
+const GROUP_LABEL_KEYS: Record<IconGroupId, TranslationKey> = {
+  food: 'iconGroup.food',
+  transport: 'iconGroup.transport',
+  home: 'iconGroup.home',
+  shopping: 'iconGroup.shopping',
+  health: 'iconGroup.health',
+  fun: 'iconGroup.fun',
+  family: 'iconGroup.family',
+  finance: 'iconGroup.finance',
+};
+
+function findGroupForIconKey(iconKey: string | undefined): IconGroupId {
+  const parsed = parseCategoryIconKey(iconKey);
+  if (parsed.type === 'emoji') {
+    const match = ICON_GROUPS.find((g) => g.emojis.includes(parsed.value));
+    return match?.id ?? 'food';
+  }
+  if (parsed.type === 'lucide') {
+    const match = ICON_GROUPS.find((g) => g.icons.some((entry) => entry.id === parsed.value));
+    return match?.id ?? 'food';
+  }
+  return 'food';
+}
 
 function parseOptionalMajor(raw: string, decimals: CurrencyDecimals): number | null | undefined {
   const cleaned = raw.trim().replace(/\s+/g, '');
@@ -76,6 +106,9 @@ export function CategoryModal({
   const [colorKey, setColorKey] = useState<CategoryColorKey>(
     defaultKind === 'income' ? 'salary' : 'other',
   );
+  const [iconKey, setIconKey] = useState<string | undefined>(undefined);
+  const [pickerTab, setPickerTab] = useState<'icons' | 'emojis'>('icons');
+  const [activeGroup, setActiveGroup] = useState<IconGroupId>('food');
   const [budgetInput, setBudgetInput] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,9 +124,17 @@ export function CategoryModal({
         (initialCategory.nameKey !== undefined
           ? t(initialCategory.nameKey as TranslationKey)
           : initialCategory.id);
+      const parsed = parseCategoryIconKey(initialCategory.iconKey);
       setName(initialLabel);
       setKind(initialCategory.kind);
       setColorKey(initialCategory.colorKey);
+      setIconKey(initialCategory.iconKey);
+      setPickerTab(parsed.type === 'emoji' ? 'emojis' : 'icons');
+      setActiveGroup(
+        findGroupForIconKey(
+          initialCategory.iconKey ?? `lucide:${DEFAULT_ICON_ID_BY_COLOR[initialCategory.colorKey]}`,
+        ),
+      );
       if (initialCategory.budgetMinor !== undefined && baseCurrencyDef !== undefined) {
         setBudgetInput(
           String(
@@ -109,9 +150,13 @@ export function CategoryModal({
         );
       }
     } else {
+      const fallbackColor: CategoryColorKey = defaultKind === 'income' ? 'salary' : 'other';
       setName('');
       setKind(defaultKind);
-      setColorKey(defaultKind === 'income' ? 'salary' : 'other');
+      setColorKey(fallbackColor);
+      setIconKey(undefined);
+      setPickerTab('icons');
+      setActiveGroup(defaultKind === 'income' ? 'finance' : 'food');
       setBudgetInput('');
     }
     setConfirmingDelete(false);
@@ -133,6 +178,9 @@ export function CategoryModal({
   if (!open) {
     return null;
   }
+
+  const effectiveIconKey = iconKey ?? `lucide:${DEFAULT_ICON_ID_BY_COLOR[colorKey]}`;
+  const currentGroup = ICON_GROUPS.find((g) => g.id === activeGroup) ?? ICON_GROUPS[0]!;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -160,7 +208,6 @@ export function CategoryModal({
       }
     }
 
-    // Preserve nameKey if a default category kept its translated label unchanged.
     const defaultTranslated =
       initialCategory?.nameKey !== undefined ? t(initialCategory.nameKey as TranslationKey) : null;
     const keepNameKey =
@@ -176,6 +223,7 @@ export function CategoryModal({
         : { customName: trimmedName }),
       kind,
       colorKey,
+      ...(iconKey !== undefined ? { iconKey } : {}),
       ...(budgetMinor !== undefined ? { budgetMinor } : {}),
     };
 
@@ -226,9 +274,12 @@ export function CategoryModal({
           className="flex shrink-0 items-center justify-between border-b px-5 py-4"
           style={{ borderColor: 'var(--app-border)' }}
         >
-          <h2 id={titleId} className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
-            {isEditing ? t('catModal.editTitle') : t('catModal.newTitle')}
-          </h2>
+          <div className="flex items-center gap-3">
+            <CategoryIcon colorKey={colorKey} iconKey={iconKey} size="sm" />
+            <h2 id={titleId} className="text-base font-semibold" style={{ color: 'var(--app-text)' }}>
+              {isEditing ? t('catModal.editTitle') : t('catModal.newTitle')}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -300,11 +351,12 @@ export function CategoryModal({
             </div>
           </div>
 
+          {/* Pastel color dots */}
           <div className="space-y-2">
             <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
-              {t('catModal.styleLabel')}
+              {t('catModal.colorLabel')}
             </p>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            <div className="flex flex-wrap gap-2">
               {COLOR_OPTIONS.map((opt) => {
                 const selected = colorKey === opt.key;
                 return (
@@ -314,16 +366,124 @@ export function CategoryModal({
                     aria-pressed={selected}
                     aria-label={t(opt.labelKey)}
                     onClick={() => setColorKey(opt.key)}
-                    className="app-focus ease-craft flex min-h-[52px] items-center justify-center rounded-2xl p-1.5"
+                    className="app-focus ease-craft inline-flex h-11 w-11 items-center justify-center rounded-full"
                     style={{
                       backgroundColor: `var(--cat-${opt.key}-bg)`,
-                      border: selected ? '2px solid var(--app-text)' : '2px solid transparent',
+                      border: selected ? '2.5px solid var(--app-text)' : '2px solid transparent',
                     }}
                   >
-                    <CategoryIcon colorKey={opt.key} size="sm" />
+                    <span
+                      className="h-4 w-4 rounded-full"
+                      style={{ backgroundColor: `var(--cat-${opt.key}-badge)` }}
+                      aria-hidden="true"
+                    />
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Icon / Emoji categorized picker */}
+          <div className="space-y-2.5">
+            <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+              {t('catModal.iconLabel')}
+            </p>
+
+            <div
+              className="grid grid-cols-2 gap-1 rounded-2xl p-1"
+              style={{ backgroundColor: 'var(--app-elevated)' }}
+            >
+              {(['icons', 'emojis'] as const).map((tab) => {
+                const active = pickerTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPickerTab(tab)}
+                    className="app-focus ease-craft min-h-[40px] rounded-xl text-xs font-semibold"
+                    style={{
+                      backgroundColor: active ? 'var(--app-card)' : 'transparent',
+                      color: active ? 'var(--app-text)' : 'var(--app-sec)',
+                    }}
+                  >
+                    {tab === 'icons' ? t('catModal.tabIcons') : t('catModal.tabEmojis')}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {ICON_GROUPS.map((group) => {
+                const active = activeGroup === group.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setActiveGroup(group.id)}
+                    className="app-focus ease-craft min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium"
+                    style={{
+                      backgroundColor: active ? 'var(--app-hero-bg)' : 'var(--app-elevated)',
+                      borderColor: active ? 'var(--app-hero-bg)' : 'var(--app-border)',
+                      color: active ? 'var(--app-hero-fg)' : 'var(--app-text)',
+                    }}
+                  >
+                    {t(GROUP_LABEL_KEYS[group.id])}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              className="grid grid-cols-5 gap-2 rounded-2xl border p-2.5"
+              style={{
+                backgroundColor: 'var(--app-bg)',
+                borderColor: 'var(--app-border)',
+              }}
+            >
+              {pickerTab === 'icons'
+                ? currentGroup.icons.map(({ id, icon: IconComp }) => {
+                    const key = `lucide:${id}`;
+                    const selected = effectiveIconKey === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={id}
+                        onClick={() => setIconKey(key)}
+                        className="app-focus ease-craft flex min-h-[44px] items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: selected ? `var(--cat-${colorKey}-bg)` : 'var(--app-card)',
+                          border: selected ? '2px solid var(--app-text)' : '1px solid var(--app-border)',
+                          color: 'var(--app-text)',
+                        }}
+                      >
+                        <IconComp size={18} strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    );
+                  })
+                : currentGroup.emojis.map((emoji) => {
+                    const key = `emoji:${emoji}`;
+                    const selected = effectiveIconKey === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={emoji}
+                        onClick={() => setIconKey(key)}
+                        className="app-focus ease-craft flex min-h-[44px] items-center justify-center rounded-xl text-xl leading-none"
+                        style={{
+                          backgroundColor: selected ? `var(--cat-${colorKey}-bg)` : 'var(--app-card)',
+                          border: selected ? '2px solid var(--app-text)' : '1px solid var(--app-border)',
+                        }}
+                      >
+                        <span aria-hidden="true">{emoji}</span>
+                      </button>
+                    );
+                  })}
             </div>
           </div>
 

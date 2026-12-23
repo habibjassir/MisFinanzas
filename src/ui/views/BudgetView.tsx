@@ -501,7 +501,7 @@ export function BudgetView({
               <li key={cat.id} className="space-y-3 px-5 py-4" style={{ borderColor: 'var(--app-border)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <CategoryIcon colorKey={cat.colorKey} size="sm" />
+                    <CategoryIcon colorKey={cat.colorKey} iconKey={cat.iconKey} size="sm" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold" style={{ color: 'var(--app-text)' }}>
                         {label}

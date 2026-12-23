@@ -84,6 +84,7 @@ interface AccountRow extends BaseRow {
   readonly cutoff_day: number | null;
   readonly payment_due_day: number | null;
   readonly annual_rate_bps: number | null;
+  readonly logo_url?: string | null;
 }
 
 interface CategoryRow extends BaseRow {
@@ -92,6 +93,7 @@ interface CategoryRow extends BaseRow {
   readonly custom_name: string | null;
   readonly kind: 'expense' | 'income';
   readonly color_key: CategoryColorKey;
+  readonly icon_key?: string | null;
   readonly budget_minor: number | string | null;
 }
 
@@ -220,6 +222,7 @@ function accountFromRow(row: AccountRow): VersionedEntity<Account> {
     ...(row.cutoff_day !== null ? { cutoffDay: row.cutoff_day } : {}),
     ...(row.payment_due_day !== null ? { paymentDueDay: row.payment_due_day } : {}),
     ...(row.annual_rate_bps !== null ? { annualRateBps: row.annual_rate_bps } : {}),
+    ...(typeof row.logo_url === 'string' && row.logo_url.length > 0 ? { logo: row.logo_url } : {}),
   });
 }
 
@@ -235,6 +238,7 @@ function accountToRow(ownerId: string, entity: VersionedEntity<Account>): Accoun
     cutoff_day: entity.payload.cutoffDay ?? null,
     payment_due_day: entity.payload.paymentDueDay ?? null,
     annual_rate_bps: entity.payload.annualRateBps ?? null,
+    ...(entity.payload.logo !== undefined ? { logo_url: entity.payload.logo } : {}),
     updated_at: entity.updatedAt,
     deleted_at: entity.deletedAt ?? null,
   };
@@ -248,6 +252,7 @@ function categoryFromRow(row: CategoryRow): VersionedEntity<CategoryDef> {
     ...(row.custom_name !== null ? { customName: row.custom_name } : {}),
     kind: row.kind,
     colorKey: row.color_key,
+    ...(typeof row.icon_key === 'string' && row.icon_key.length > 0 ? { iconKey: row.icon_key } : {}),
     ...(budgetMinor !== undefined ? { budgetMinor } : {}),
   });
 }
@@ -260,6 +265,7 @@ function categoryToRow(ownerId: string, entity: VersionedEntity<CategoryDef>): C
     custom_name: entity.payload.customName ?? null,
     kind: entity.payload.kind,
     color_key: entity.payload.colorKey,
+    ...(entity.payload.iconKey !== undefined ? { icon_key: entity.payload.iconKey } : {}),
     budget_minor: entity.payload.budgetMinor ?? null,
     updated_at: entity.updatedAt,
     deleted_at: entity.deletedAt ?? null,
