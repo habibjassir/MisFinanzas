@@ -24,6 +24,7 @@ import {
   deleteCloudAccount,
   getActiveOwnerId,
   getSupabaseClient,
+  getTurnstileSiteKey,
   isCloudConfigured,
   signInWithEmail,
   signOutCloud,
@@ -391,8 +392,9 @@ export function App({ repository }: AppProps) {
     async (
       email: string,
       password: string,
+      captchaToken?: string,
     ): Promise<{ ok: true } | { ok: false; error: string }> => {
-      const res = await signInWithEmail(email, password);
+      const res = await signInWithEmail(email, password, captchaToken);
       if (!res.ok) {
         return { ok: false, error: res.error };
       }
@@ -410,8 +412,9 @@ export function App({ repository }: AppProps) {
     async (
       email: string,
       password: string,
+      captchaToken?: string,
     ): Promise<{ ok: true; message?: string } | { ok: false; error: string }> => {
-      const res = await signUpWithEmail(email, password);
+      const res = await signUpWithEmail(email, password, captchaToken);
       if (!res.ok) {
         return { ok: false, error: res.error };
       }
@@ -647,6 +650,7 @@ export function App({ repository }: AppProps) {
           onDeleteCloudAccount={handleDeleteCloudAccount}
           onSyncNow={handleSyncNow}
           lastSyncedAt={lastSyncedAt}
+          turnstileSiteKey={getTurnstileSiteKey()}
         />
       )}
 

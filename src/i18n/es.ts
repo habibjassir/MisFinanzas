@@ -412,5 +412,6 @@ export const es: TranslationDict = {
   'sync.deleteAccountConfirm': 'Se eliminarán tu acceso y los datos sincronizados en la nube. Los datos locales en este dispositivo se conservarán.',
   'sync.deleteAccountSuccess': 'Cuenta en la nube eliminada.',
   'sync.deleteAccountError': 'No se pudo eliminar la cuenta en la nube.',
+  'sync.captchaRequired': 'Completa la verificación de seguridad antes de continuar.',
   'set.privacyPolicyLink': 'Política de privacidad',
 };

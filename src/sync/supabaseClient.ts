@@ -4,6 +4,7 @@ declare global {
   interface ImportMetaEnv {
     readonly VITE_SUPABASE_URL?: string;
     readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+    readonly VITE_TURNSTILE_SITE_KEY?: string;
   }
 
   interface ImportMeta {
@@ -77,6 +78,20 @@ export function isCloudConfigured(): boolean {
   return readCloudConfig() !== null;
 }
 
+/** Returns the configured public Cloudflare Turnstile site key, or null when unset. */
+export function getTurnstileSiteKey(): string | null {
+  const env: ImportMetaEnv | undefined = import.meta.env;
+  if (env === undefined) {
+    return null;
+  }
+  const raw = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 /** Lazily initializes and caches the browser Supabase client using only the publishable key. */
 export function getSupabaseClient(): SupabaseClient | null {
   const config = readCloudConfig();
@@ -119,14 +134,23 @@ export async function getActiveOwnerId(): Promise<string | null> {
 }
 
 /** Signs in with email and password without leaking raw SDK objects. */
-export async function signInWithEmail(email: string, password: string): Promise<CloudAuthResult> {
+export async function signInWithEmail(
+  email: string,
+  password: string,
+  captchaToken?: string,
+): Promise<CloudAuthResult> {
   const client = getSupabaseClient();
   if (client === null) {
     return { ok: false, error: 'Cloud sync is not configured.' };
   }
 
   try {
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    const trimmedCaptcha = typeof captchaToken === 'string' ? captchaToken.trim() : '';
+    const credentials =
+      trimmedCaptcha.length > 0
+        ? { email, password, options: { captchaToken: trimmedCaptcha } }
+        : { email, password };
+    const { data, error } = await client.auth.signInWithPassword(credentials);
     if (error !== null) {
       return { ok: false, error: extractErrorMessage(error, 'Sign-in failed.') };
     }
@@ -149,14 +173,23 @@ export async function signInWithEmail(email: string, password: string): Promise<
 }
 
 /** Registers a new cloud account with email and password. */
-export async function signUpWithEmail(email: string, password: string): Promise<CloudAuthResult> {
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  captchaToken?: string,
+): Promise<CloudAuthResult> {
   const client = getSupabaseClient();
   if (client === null) {
     return { ok: false, error: 'Cloud sync is not configured.' };
   }
 
   try {
-    const { data, error } = await client.auth.signUp({ email, password });
+    const trimmedCaptcha = typeof captchaToken === 'string' ? captchaToken.trim() : '';
+    const credentials =
+      trimmedCaptcha.length > 0
+        ? { email, password, options: { captchaToken: trimmedCaptcha } }
+        : { email, password };
+    const { data, error } = await client.auth.signUp(credentials);
     if (error !== null) {
       return { ok: false, error: extractErrorMessage(error, 'Sign-up failed.') };
     }

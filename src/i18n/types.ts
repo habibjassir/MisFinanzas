@@ -392,6 +392,7 @@ export type TranslationKey =
   | 'sync.deleteAccountConfirm'
   | 'sync.deleteAccountSuccess'
   | 'sync.deleteAccountError'
+  | 'sync.captchaRequired'
   | 'set.privacyPolicyLink';
 
 export type TranslationDict = Record<TranslationKey, string>;
