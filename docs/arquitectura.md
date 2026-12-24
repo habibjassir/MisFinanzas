@@ -8,7 +8,7 @@
 - **Empaquetado móvil:**
   - **iOS:** Instalación directa como PWA desde Safari a la pantalla de inicio (costo `$0`, sin suscripción al programa de desarrolladores de Apple).
   - **Android:** PWA y empaquetado con **Capacitor** para publicación/instalación en Google Play Store.
-- **Alojamiento web:** Cloudflare Pages/Workers en plan gratuito.
+- **Alojamiento web:** Cloudflare Workers Static Assets (`cloudflare.config.ts`) en plan gratuito con `cf deploy` y observabilidad activada.
 - **Sincronización remota opcional:** Supabase (Auth + Postgres con Row-Level Security) activable de forma voluntaria.
 
 ## 2. Capas del sistema
@@ -39,7 +39,7 @@ Para conservar la cuota del repositorio privado (donde `1` minuto de ejecutor Wi
 | Flujo | Cuándo corre | Runner | Qué ejecuta | Costo estimado |
 | --- | --- | --- | --- | --- |
 | Verificación base (`CI`) | En cada PR y en pushes a `main` (no se re-ejecuta al hacer merge a `develop`) | Linux (`ubuntu-latest`) | `npm run typecheck`, `npm test`, `npm run verify` y build de la PWA | Bajo (1× por minuto) |
-| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch` en `.github/workflows/android-build.yml`) | Linux (`ubuntu-latest`) | `npm run typecheck && npm test`, `npm run build` (inyectando `vars.VITE_SUPABASE_*` opcionales), `npx cap add android`, `npx cap sync android` y Gradle (`assembleDebug` o `bundleRelease` con firma opcional por secretos) | Bajo, solo al solicitar compilación |
+| Compilación Android (`.aab`/`.apk`) | **Exclusivamente bajo demanda** (`workflow_dispatch` en `.github/workflows/android-build.yml`) | Linux (`ubuntu-latest`) | `npm run typecheck && npm test`, `npm run build` (inyectando `vars.VITE_SUPABASE_*` opcionales), `npx cap add android`, `npx cap sync android`, inyección de `versionCode`/`versionName` e íconos/splash de `assets/android/res/`, y Gradle (`assembleDebug` o `bundleRelease` firmado con secretos obligatorios) | Bajo, solo al solicitar compilación |
 
 **Regla estricta de binarios:** Ningún instalador o binario móvil (`.aab`/`.apk`) se compila localmente; todos nacen exclusivamente en GitHub Actions.
 

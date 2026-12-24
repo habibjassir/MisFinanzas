@@ -386,6 +386,12 @@ export type TranslationKey =
   | 'iconGroup.health'
   | 'iconGroup.fun'
   | 'iconGroup.family'
-  | 'iconGroup.finance';
+  | 'iconGroup.finance'
+  // Privacy policy & cloud account deletion
+  | 'sync.deleteAccountBtn'
+  | 'sync.deleteAccountConfirm'
+  | 'sync.deleteAccountSuccess'
+  | 'sync.deleteAccountError'
+  | 'set.privacyPolicyLink';
 
 export type TranslationDict = Record<TranslationKey, string>;

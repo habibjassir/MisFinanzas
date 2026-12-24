@@ -4,7 +4,13 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
 
 ## Sin publicar
 
-_Sin cambios pendientes._
+### Agregado
+
+- Preparación de despliegue web en **Cloudflare Workers Static Assets** (`cloudflare.config.ts`, `cf` y `@cloudflare/vite-plugin`) con enrutamiento SPA y observabilidad habilitada.
+- Íconos y pantallas de inicio reales de la marca para iOS (`apple-touch-icon.png` `180×180`), PWA (`192×192`, `512×512` y `maskable`), Android (ícono adaptativo y *splash* vertical/horizontal) y ficha de Google Play (`icon-512.png` y `feature-graphic-1024x500.png`).
+- Política de privacidad pública bilingüe (`ES`/`EN`) en `/privacy.html` enlazada desde **Ajustes**, con sección explícita de eliminación de cuenta y datos.
+- Acción **Eliminar cuenta en la nube** con confirmación en dos pasos en **Ajustes**, respaldada por la migración aditiva `supabase/migrations/0003_delete_account_rpc.sql` (conservando los datos locales del dispositivo).
+- Flujo Android (`android-build.yml`) actualizado a `setup-java@v5`, inyección automática de `versionCode`/`versionName`, aplicación de recursos nativos de marca, validación obligatoria de secretos para `release-aab` y guía de lanzamiento (`docs/lanzamiento-android.md`).
 
 ## [0.1.0] - 2026-12-23
 

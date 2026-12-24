@@ -58,7 +58,16 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
   - Catálogo ligero precargado con **80 íconos vectoriales** (`lucide-react`, *tree-shaking*) y **88 emojis nativos** organizados en 8 categorías, con pestañas separadas de color pastel e ícono/emoji en `CategoryModal`.
   - Migración aditiva `supabase/migrations/0002_account_logos_and_category_icons.sql` (`logo_url`, `icon_key`) y soporte compatible hacia atrás en `syncEngine.ts`.
 - **Requerimientos abordados:** `RF-004`, `RF-005`, `RF-018`, `RF-021`.
-- **Seguimientos para próximos incrementos (Incremento 007):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos, prefijo `~` en `Cambio 6 meses` de `ChartsView` y actualización de acciones GitHub a `setup-java@v5` / Node 24.
+- **Seguimientos para próximos incrementos (Incremento 008):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos y prefijo `~` en `Cambio 6 meses` de `ChartsView`.
+
+### Incremento 007 — Despliegue PWA en Cloudflare Workers y preparación para Google Play
+- **Estado:** `En curso`
+- **Alcance:**
+  - Configuración de despliegue web con **Cloudflare Workers Static Assets** (`cloudflare.config.ts` con `cf` y `@cloudflare/vite-plugin`, enrutamiento SPA y observabilidad).
+  - Íconos PNG reales para iOS (`apple-touch-icon.png` `180×180`), PWA (`192`, `512`, `maskable`), recursos nativos adaptativos y *splash* de Android (`assets/android/res/`), e imágenes de ficha para Google Play (`assets/play-store/`).
+  - Política de privacidad pública bilingüe (`public/privacy.html`) y eliminación de cuenta en la nube desde **Ajustes** con confirmación en dos pasos (`supabase/migrations/0003_delete_account_rpc.sql`).
+  - Actualización de `.github/workflows/android-build.yml` (`setup-java@v5`, `versionCode`/`versionName`, recursos nativos de marca y validación estricta de firma en `release-aab`) y guía `docs/lanzamiento-android.md`.
+- **Requerimientos abordados:** `RF-018`, `RF-019`, `RNF-001`, `RNF-005`, `RNF-006`.
 
 ## Fuera de alcance actual
 
