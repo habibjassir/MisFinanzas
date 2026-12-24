@@ -43,14 +43,22 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Requerimientos abordados:** `RF-004`, `RF-012`, `RF-014`, `RF-016`, `RF-023`, `RNF-002`, `RNF-005`.
 
 ### Incremento 005 — Cajitas de categorías personalizables y variables Supabase en Android
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:**
   - Botón discreto `Editar` / `Listo` en **Inicio** y cajita punteada `+ Agregar` en **Gastos** e **Ingresos**.
   - Modal `CategoryModal` para crear, editar (nombre, tipo, 11 colores/íconos pastel y presupuesto mensual opcional) y eliminar cajitas con confirmación en dos pasos conservando el historial de movimientos.
   - Método `deleteCategory` en `FinanceRepository` (IndexedDB y memoria) con cola `syncOutbox`.
   - Soporte opcional de `vars.VITE_SUPABASE_URL` y `vars.VITE_SUPABASE_PUBLISHABLE_KEY` en `.github/workflows/android-build.yml` (manteniendo pruebas unitarias aisladas sin variables de nube).
 - **Requerimientos abordados:** `RF-005`, `RF-012`, `RF-018`, `RNF-005`.
-- **Seguimientos para próximos incrementos (Incremento 006):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos, prefijo `~` en `Cambio 6 meses` de `ChartsView` y actualización de acciones GitHub a `setup-java@v5` / Node 24.
+
+### Incremento 006 — Logos/fotos de cuentas y catálogo curado de íconos y emojis
+- **Estado:** `Hecho (pendiente de PR)`
+- **Alcance:**
+  - Subida de imagen/foto para cuentas bancarias, tarjetas y brokers con recorte cuadrado y compresión automática `96×96` px WebP/JPEG offline (rechazando `SVG`), más 10 íconos rápidos predefinidos y componente `AccountLogo`.
+  - Catálogo ligero precargado con **80 íconos vectoriales** (`lucide-react`, *tree-shaking*) y **88 emojis nativos** organizados en 8 categorías, con pestañas separadas de color pastel e ícono/emoji en `CategoryModal`.
+  - Migración aditiva `supabase/migrations/0002_account_logos_and_category_icons.sql` (`logo_url`, `icon_key`) y soporte compatible hacia atrás en `syncEngine.ts`.
+- **Requerimientos abordados:** `RF-004`, `RF-005`, `RF-018`, `RF-021`.
+- **Seguimientos para próximos incrementos (Incremento 007):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos, prefijo `~` en `Cambio 6 meses` de `ChartsView` y actualización de acciones GitHub a `setup-java@v5` / Node 24.
 
 ## Fuera de alcance actual
 

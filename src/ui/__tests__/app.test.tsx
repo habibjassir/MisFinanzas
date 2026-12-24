@@ -708,7 +708,7 @@ describe('App integration flows', () => {
     fireEvent.change(within(dialog).getByLabelText('Nombre de la categoría'), {
       target: { value: 'Mascotas' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Salud' }));
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Salud' })[0]!);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar categoría' }));
 
     await waitFor(() => {
@@ -769,5 +769,61 @@ describe('App integration flows', () => {
     const saved = await repo.loadSnapshot();
     expect(saved.categories.some((c) => c.id === 'food')).toBe(false);
     expect(saved.transactions).toHaveLength(initialTxCount);
+  });
+
+  it('creates a category with a pastel color and native emoji from the categorized picker', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar Gasto' }));
+
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Nombre de la categoría'), {
+      target: { value: 'Mascotas' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Emojis' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Familia' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '🐶' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar categoría' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    const petsTile = await screen.findByRole('button', { name: /Mascotas/i });
+    expect(petsTile).toHaveTextContent('🐶');
+    const saved = await repo.loadSnapshot();
+    expect(saved.categories.find((c) => c.customName === 'Mascotas')?.iconKey).toBe('emoji:🐶');
+  });
+
+  it('assigns and removes a quick-preset account logo in AddAccountModal', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cuentas' })[0]!);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Cuenta nómina' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'shield' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cuenta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    let saved = await repo.loadSnapshot();
+    expect(saved.accounts.find((a) => a.id === 'acc-bank-main')?.logo).toBe('preset:shield');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Cuenta nómina' }));
+    const reopenDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(reopenDialog).getByRole('button', { name: 'Quitar' }));
+    fireEvent.click(within(reopenDialog).getByRole('button', { name: 'Guardar cuenta' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    saved = await repo.loadSnapshot();
+    expect(saved.accounts.find((a) => a.id === 'acc-bank-main')?.logo).toBeUndefined();
   });
 });

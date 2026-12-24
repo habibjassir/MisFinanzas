@@ -415,7 +415,7 @@ export function QuickEntryModal({
                     <span className="inline-flex items-center gap-2 font-medium" style={{ color: 'var(--app-text)' }}>
                       {preview.category ? (
                         <>
-                          <CategoryIcon colorKey={preview.category.colorKey} size="sm" />
+                          <CategoryIcon colorKey={preview.category.colorKey} iconKey={preview.category.iconKey} size="sm" />
                           <span>{getCategoryLabel(preview.category)}</span>
                         </>
                       ) : (

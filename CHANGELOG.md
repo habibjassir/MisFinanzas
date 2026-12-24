@@ -37,3 +37,7 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
   - Modo **Editar** / **Listo** en **Inicio** y cajita **+ Agregar** en **Gastos** e **Ingresos**.
   - Modal para crear, editar (nombre, tipo, color/ícono pastel entre 11 estilos y presupuesto mensual opcional) y eliminar cajitas con confirmación en dos pasos sin perder los movimientos previos.
   - Soporte opcional de variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en el workflow Android de GitHub Actions.
+- Logos/fotos de cuentas y catálogo curado de íconos y emojis:
+  - Subida de logos o fotos propias para cuentas bancarias, tarjetas y brokers con compresión automática offline a `96×96` px WebP/JPEG (o elección entre 10 íconos rápidos predefinidos).
+  - Selector separado de color pastel y **80 íconos vectoriales + 88 emojis nativos** organizados en 8 categorías para personalizar las cajitas de gastos e ingresos.
+  - Migración SQL aditiva opcional (`0002_account_logos_and_category_icons.sql`) para sincronizar logos e íconos entre dispositivos manteniendo compatibilidad hacia atrás.

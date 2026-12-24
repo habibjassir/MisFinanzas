@@ -28,6 +28,7 @@ import type {
 } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { FinanceSnapshot } from '../../storage/types.js';
+import { AccountLogo } from '../components/AccountLogo.js';
 import { EstimatedValue } from '../components/EstimatedValue.js';
 
 export interface AccountsViewProps {
@@ -485,34 +486,37 @@ export function AccountsView({
                       style={{ borderColor: 'var(--app-border)' }}
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex flex-1 items-start justify-between gap-3 sm:min-w-0 sm:items-center">
-                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <p
-                                className="truncate text-sm font-semibold"
-                                style={{ color: 'var(--app-text)' }}
-                              >
-                                {account.name}
-                              </p>
-                              <span
-                                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
-                                style={{
-                                  backgroundColor: 'var(--app-elevated)',
-                                  color: 'var(--app-sec)',
-                                }}
-                              >
-                                {account.currency}
-                              </span>
-                            </div>
+                        <div className="flex flex-1 items-center justify-between gap-3 sm:min-w-0">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <AccountLogo kind={account.kind} logo={account.logo} size="md" />
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <p
+                                  className="truncate text-sm font-semibold"
+                                  style={{ color: 'var(--app-text)' }}
+                                >
+                                  {account.name}
+                                </p>
+                                <span
+                                  className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium"
+                                  style={{
+                                    backgroundColor: 'var(--app-elevated)',
+                                    color: 'var(--app-sec)',
+                                  }}
+                                >
+                                  {account.currency}
+                                </span>
+                              </div>
 
-                            {baseEq !== null && (
-                              <p className="tab-nums text-xs" style={{ color: 'var(--app-muted)' }}>
-                                <EstimatedValue
-                                  text={formatWithDef(baseEq)}
-                                  explanation={t('acc.netWorthHint')}
-                                />
-                              </p>
-                            )}
+                              {baseEq !== null && (
+                                <p className="tab-nums text-xs" style={{ color: 'var(--app-muted)' }}>
+                                  <EstimatedValue
+                                    text={formatWithDef(baseEq)}
+                                    explanation={t('acc.netWorthHint')}
+                                  />
+                                </p>
+                              )}
+                            </div>
                           </div>
 
                           <p

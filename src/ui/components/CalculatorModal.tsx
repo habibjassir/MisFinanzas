@@ -210,7 +210,7 @@ export function CalculatorModal({
       >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <CategoryIcon colorKey={category.colorKey} size="md" />
+            <CategoryIcon colorKey={category.colorKey} iconKey={category.iconKey} size="md" />
             <div className="min-w-0">
               <h2
                 id={titleId}

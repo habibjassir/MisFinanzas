@@ -36,6 +36,7 @@ export interface CategoryDef {
   readonly customName?: string;
   readonly kind: 'expense' | 'income';
   readonly colorKey: CategoryColorKey;
+  readonly iconKey?: string;
   readonly budgetMinor?: number;
 }
 

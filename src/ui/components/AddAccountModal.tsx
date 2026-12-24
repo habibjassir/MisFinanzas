@@ -1,11 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { AlertCircle, Trash2, X } from 'lucide-react';
+import type { ChangeEvent, FormEvent } from 'react';
+import { AlertCircle, Trash2, Upload, X } from 'lucide-react';
 import { fromMinorUnits, toMinorUnits } from '../../domain/index.js';
 import type { Account, AccountKind, CurrencyCode, CurrencyDecimals, CurrencyDef } from '../../domain/index.js';
 import { getTranslator } from '../../i18n/index.js';
 import type { AppLocale } from '../../storage/types.js';
+import { ACCOUNT_LOGO_PRESETS } from '../data/iconCatalog.js';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
+import { compressAccountLogoFile, isSafeAccountLogo } from '../utils/imageCompress.js';
+import { AccountLogo } from './AccountLogo.js';
 
 export interface AddAccountModalProps {
   open: boolean;
@@ -77,6 +80,7 @@ export function AddAccountModal({
   const cutoffId = useId();
   const dueId = useId();
   const rateId = useId();
+  const logoFileId = useId();
 
   const [name, setName] = useState('');
   const [kind, setKind] = useState<AccountKind>('bank');
@@ -86,6 +90,8 @@ export function AddAccountModal({
   const [cutoffDayInput, setCutoffDayInput] = useState('');
   const [dueDayInput, setDueDayInput] = useState('');
   const [annualRateInput, setAnnualRateInput] = useState('');
+  const [logo, setLogo] = useState<string | undefined>(undefined);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -114,6 +120,7 @@ export function AddAccountModal({
       setAnnualRateInput(
         initialAccount.annualRateBps !== undefined ? String(initialAccount.annualRateBps / 100) : '',
       );
+      setLogo(isSafeAccountLogo(initialAccount.logo) ? initialAccount.logo : undefined);
     } else {
       setName('');
       setKind('bank');
@@ -127,7 +134,9 @@ export function AddAccountModal({
       setCutoffDayInput('');
       setDueDayInput('');
       setAnnualRateInput('');
+      setLogo(undefined);
     }
+    setUploadingLogo(false);
     setConfirmingDelete(false);
     setError(null);
     setSaving(false);
@@ -221,6 +230,7 @@ export function AddAccountModal({
       ...(cutoffDay !== undefined ? { cutoffDay } : {}),
       ...(paymentDueDay !== undefined ? { paymentDueDay } : {}),
       ...(annualRateBps !== undefined ? { annualRateBps } : {}),
+      ...(logo !== undefined && isSafeAccountLogo(logo) ? { logo } : {}),
     };
 
     setSaving(true);
@@ -246,6 +256,26 @@ export function AddAccountModal({
       setError(t('acc.deleteError'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleLogoFileChange = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file === undefined) return;
+    setUploadingLogo(true);
+    setError(null);
+    try {
+      const res = await compressAccountLogoFile(file);
+      if (res.ok) {
+        setLogo(res.dataUrl);
+      } else {
+        setError(t('acc.logoError'));
+      }
+    } catch {
+      setError(t('acc.logoError'));
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -286,6 +316,85 @@ export function AddAccountModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-5" noValidate>
+          {/* Logo upload & quick icon presets */}
+          <div className="space-y-2.5 rounded-2xl border p-3.5" style={{ borderColor: 'var(--app-border)', backgroundColor: 'var(--app-elevated)' }}>
+            <p className="text-sm font-medium" style={{ color: 'var(--app-text)' }}>
+              {t('acc.logoLabel')}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <AccountLogo kind={kind} logo={logo} size="lg" />
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  htmlFor={logoFileId}
+                  className="app-focus ease-craft inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--app-card)',
+                    borderColor: 'var(--app-border)',
+                    color: 'var(--app-text)',
+                  }}
+                >
+                  <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{uploadingLogo ? t('debt.saving') : t('acc.logoUploadBtn')}</span>
+                </label>
+                <input
+                  id={logoFileId}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={saving || uploadingLogo}
+                  onChange={(event) => {
+                    void handleLogoFileChange(event);
+                  }}
+                />
+                {logo !== undefined && (
+                  <button
+                    type="button"
+                    disabled={saving || uploadingLogo}
+                    onClick={() => setLogo(undefined)}
+                    className="app-focus min-h-[44px] rounded-xl border px-3 py-2 text-xs font-medium"
+                    style={{
+                      backgroundColor: 'var(--app-card)',
+                      borderColor: 'var(--app-border)',
+                      color: 'var(--app-sec)',
+                    }}
+                  >
+                    {t('acc.logoRemoveBtn')}
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--app-sec)' }}>
+              {t('acc.logoHint')}
+            </p>
+            <div className="space-y-1.5 pt-1">
+              <p className="text-xs font-medium" style={{ color: 'var(--app-sec)' }}>
+                {t('acc.logoPresetsLabel')}
+              </p>
+              <div className="grid grid-cols-5 gap-2">
+                {ACCOUNT_LOGO_PRESETS.map(({ key, icon: PresetIcon }) => {
+                  const selected = logo === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={selected}
+                      aria-label={key.replace('preset:', '')}
+                      onClick={() => setLogo(key)}
+                      className="app-focus ease-craft flex min-h-[44px] items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: 'var(--app-card)',
+                        border: selected ? '2px solid var(--app-text)' : '1px solid var(--app-border)',
+                        color: selected ? 'var(--app-hero-ink)' : 'var(--app-sec)',
+                      }}
+                    >
+                      <PresetIcon size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label
               htmlFor={nameId}

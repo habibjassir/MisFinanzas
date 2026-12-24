@@ -60,6 +60,8 @@ export interface Account {
   readonly cutoffDay?: number;
   readonly paymentDueDay?: number;
   readonly annualRateBps?: number;
+  /** Optional quick preset (`preset:<key>`) or compressed raster data URL (`webp`/`jpeg`/`png`). */
+  readonly logo?: string;
 }
 
 export type TransactionKind = 'income' | 'expense' | 'transfer' | 'adjustment';

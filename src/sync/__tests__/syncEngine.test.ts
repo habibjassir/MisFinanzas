@@ -365,4 +365,87 @@ describe('runCloudSync', () => {
     expect(remainingOutbox.map((item) => item.id)).toEqual(['transactions:tx-1']);
     expect(remainingOutbox[0]?.op).toBe('delete');
   });
+
+  it('round-trips optional account.logo and category.iconKey through cloud sync', async () => {
+    const repo = createMemoryRepository(makeBaseSnapshot());
+    await repo.upsertAccount({
+      id: 'acc-logo-1',
+      name: 'Banco prueba',
+      kind: 'bank',
+      currency: 'COP',
+      initialBalanceMinor: 500000,
+      logo: 'preset:bank',
+    });
+    await repo.upsertCategory({
+      id: 'cat-emoji-1',
+      customName: 'Mascotas',
+      kind: 'expense',
+      colorKey: 'home',
+      iconKey: 'emoji:🐶',
+    });
+
+    let pushedAccountLogo: string | undefined;
+    let pushedCategoryIconKey: string | undefined;
+
+    const transport: RemoteSyncTransport = {
+      async pullAll(): Promise<CloudDataset> {
+        return createEmptyDataset();
+      },
+      async pushChanges(_ownerId, dataset): Promise<void> {
+        pushedAccountLogo = dataset.accounts.find((a) => a.id === 'acc-logo-1')?.payload.logo;
+        pushedCategoryIconKey = dataset.categories.find((c) => c.id === 'cat-emoji-1')?.payload.iconKey;
+      },
+    };
+
+    const pushResult = await runCloudSync(repo, transport, OWNER_ID);
+    expect(pushResult.ok).toBe(true);
+    expect(pushedAccountLogo).toBe('preset:bank');
+    expect(pushedCategoryIconKey).toBe('emoji:🐶');
+
+    const emptyRepo = createMemoryRepository(makeBaseSnapshot());
+    const pullTransport: RemoteSyncTransport = {
+      async pullAll(): Promise<CloudDataset> {
+        const base = createEmptyDataset();
+        return {
+          ...base,
+          accounts: [
+            {
+              id: 'acc-logo-1',
+              updatedAt: '2026-12-23T00:00:00.000Z',
+              deletedAt: null,
+              payload: {
+                id: 'acc-logo-1',
+                name: 'Banco prueba',
+                kind: 'bank',
+                currency: 'COP',
+                initialBalanceMinor: 500000,
+                logo: 'preset:bank',
+              },
+            },
+          ],
+          categories: [
+            {
+              id: 'cat-emoji-1',
+              updatedAt: '2026-12-23T00:00:00.000Z',
+              deletedAt: null,
+              payload: {
+                id: 'cat-emoji-1',
+                customName: 'Mascotas',
+                kind: 'expense',
+                colorKey: 'home',
+                iconKey: 'emoji:🐶',
+              },
+            },
+          ],
+        };
+      },
+      async pushChanges(): Promise<void> {},
+    };
+
+    const pullResult = await runCloudSync(emptyRepo, pullTransport, OWNER_ID);
+    expect(pullResult.ok).toBe(true);
+    const pulled = await emptyRepo.loadSnapshot();
+    expect(pulled.accounts.find((a) => a.id === 'acc-logo-1')?.logo).toBe('preset:bank');
+    expect(pulled.categories.find((c) => c.id === 'cat-emoji-1')?.iconKey).toBe('emoji:🐶');
+  });
 });

@@ -367,6 +367,25 @@ export type TranslationKey =
   | 'catModal.errorInvalid'
   | 'catModal.deleteConfirm'
   | 'catModal.deleteError'
-  | 'catModal.editTileHint';
+  | 'catModal.editTileHint'
+  // Account logos & category icon/emoji catalog
+  | 'acc.logoLabel'
+  | 'acc.logoUploadBtn'
+  | 'acc.logoRemoveBtn'
+  | 'acc.logoHint'
+  | 'acc.logoError'
+  | 'acc.logoPresetsLabel'
+  | 'catModal.colorLabel'
+  | 'catModal.iconLabel'
+  | 'catModal.tabIcons'
+  | 'catModal.tabEmojis'
+  | 'iconGroup.food'
+  | 'iconGroup.transport'
+  | 'iconGroup.home'
+  | 'iconGroup.shopping'
+  | 'iconGroup.health'
+  | 'iconGroup.fun'
+  | 'iconGroup.family'
+  | 'iconGroup.finance';
 
 export type TranslationDict = Record<TranslationKey, string>;

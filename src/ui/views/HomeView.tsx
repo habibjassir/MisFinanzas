@@ -293,7 +293,7 @@ export function HomeView({
             style={{ backgroundColor: `var(--cat-${cat.colorKey}-bg)` }}
           />
           <div className="relative z-10 pointer-events-none">
-            <CategoryIcon colorKey={cat.colorKey} size="md" />
+            <CategoryIcon colorKey={cat.colorKey} iconKey={cat.iconKey} size="md" />
           </div>
           <div className="relative z-10 w-full min-w-0 pointer-events-none">
             <p
@@ -329,7 +329,7 @@ export function HomeView({
         }}
       >
         <div className="flex w-full items-start justify-between gap-2">
-          <CategoryIcon colorKey={cat.colorKey} size="md" />
+          <CategoryIcon colorKey={cat.colorKey} iconKey={cat.iconKey} size="md" />
           {editingCategories && (
             <span
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
