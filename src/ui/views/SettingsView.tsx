@@ -7,6 +7,7 @@ import {
   CloudOff,
   Compass,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   HardDrive,
   LogOut,
@@ -46,6 +47,7 @@ export interface SettingsViewProps {
   onSignInCloud: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   onSignUpCloud: (email: string, password: string) => Promise<{ ok: true; message?: string } | { ok: false; error: string }>;
   onSignOutCloud: () => Promise<void>;
+  onDeleteCloudAccount?: () => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
   onSyncNow: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   lastSyncedAt: string | null;
 }
@@ -86,6 +88,7 @@ export function SettingsView({
   onSignInCloud,
   onSignUpCloud,
   onSignOutCloud,
+  onDeleteCloudAccount,
   onSyncNow,
   lastSyncedAt,
 }: SettingsViewProps) {
@@ -115,6 +118,7 @@ export function SettingsView({
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<string | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
+  const [confirmDeleteCloud, setConfirmDeleteCloud] = useState(false);
 
   useEffect(() => {
     setDraftRates(buildDraftRates(rateTable));
@@ -421,10 +425,31 @@ export function SettingsView({
     setCloudBusy(true);
     setCloudError(null);
     setCloudStatus(null);
+    setConfirmDeleteCloud(false);
     try {
       await onSignOutCloud();
     } catch (error) {
       setCloudError(formatErrorMessage(error, t('sync.syncError')));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteCloud = async (): Promise<void> => {
+    if (cloudBusy || onDeleteCloudAccount === undefined) return;
+    setCloudBusy(true);
+    setCloudError(null);
+    setCloudStatus(null);
+    try {
+      const res = await onDeleteCloudAccount();
+      if (res.ok) {
+        setConfirmDeleteCloud(false);
+        setCloudStatus(t('sync.deleteAccountSuccess'));
+      } else {
+        setCloudError(res.error || t('sync.deleteAccountError'));
+      }
+    } catch (error) {
+      setCloudError(formatErrorMessage(error, t('sync.deleteAccountError')));
     } finally {
       setCloudBusy(false);
     }
@@ -821,6 +846,16 @@ export function SettingsView({
             <Compass className="h-4 w-4" aria-hidden="true" />
             {t('set.repeatTour')}
           </button>
+
+          <a
+            href="/privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="app-focus ease-craft inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-card)] px-4 py-2 text-sm font-semibold text-[var(--app-text)] hover:opacity-90"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            {t('set.privacyPolicyLink')}
+          </a>
         </div>
       </section>
 
@@ -1079,7 +1114,62 @@ export function SettingsView({
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {t('sync.signOutBtn')}
               </button>
+
+              {onDeleteCloudAccount !== undefined && !confirmDeleteCloud ? (
+                <button
+                  type="button"
+                  disabled={cloudBusy}
+                  onClick={() => setConfirmDeleteCloud(true)}
+                  className="app-focus ease-craft inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                  style={{
+                    borderColor: 'var(--app-neg)',
+                    color: 'var(--app-neg)',
+                    backgroundColor: 'var(--app-card)',
+                  }}
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t('sync.deleteAccountBtn')}
+                </button>
+              ) : null}
             </div>
+
+            {onDeleteCloudAccount !== undefined && confirmDeleteCloud ? (
+              <div
+                role="group"
+                aria-label={t('sync.deleteAccountConfirm')}
+                className="space-y-3 rounded-2xl border p-4"
+                style={{
+                  backgroundColor: 'var(--app-elevated)',
+                  borderColor: 'var(--app-neg)',
+                }}
+              >
+                <p className="text-sm font-medium text-[var(--app-text)]">
+                  {t('sync.deleteAccountConfirm')}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={cloudBusy}
+                    onClick={() => {
+                      void handleConfirmDeleteCloud();
+                    }}
+                    className="app-focus ease-craft inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--app-neg)' }}
+                  >
+                    <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t('common.confirmDelete')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cloudBusy}
+                    onClick={() => setConfirmDeleteCloud(false)}
+                    className="app-focus ease-craft inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-card)] px-4 py-2 text-sm font-medium text-[var(--app-text)] disabled:opacity-50"
+                  >
+                    {t('common.cancelDelete')}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
 

@@ -9,4 +9,9 @@ coverage/
 *.local
 .DS_Store
 Thumbs.db
-android/
+/android/
+.cloudflare/
+.wrangler/
+.dev.vars*
+*.keystore
+*.jks

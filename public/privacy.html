@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F3EA" />
+    <title>Política de privacidad / Privacy Policy — MisFinanzas</title>
+    <style>
+      :root {
+        --bg: #f7f3ea;
+        --card: #fffcf5;
+        --elevated: #efe8da;
+        --text: #1f1a14;
+        --sec: #5c5144;
+        --border: rgba(31, 26, 20, 0.12);
+        --accent: #b8841f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191613;
+          --card: #24201b;
+          --elevated: #2e2923;
+          --text: #f3ede2;
+          --sec: #bfb3a1;
+          --border: rgba(243, 237, 226, 0.14);
+          --accent: #dfb04a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        padding: 24px 16px 64px;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1.125rem;
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      nav a,
+      .back-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      nav a:focus-visible,
+      .back-link:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 24px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 1.5rem;
+        line-height: 1.25;
+      }
+      h2 {
+        margin: 20px 0 8px;
+        font-size: 1.05rem;
+      }
+      p,
+      li {
+        color: var(--sec);
+        font-size: 0.95rem;
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      .meta {
+        font-size: 0.85rem;
+        color: var(--sec);
+        margin: 0 0 14px;
+      }
+      .callout {
+        margin-top: 12px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--elevated);
+      }
+      .callout strong {
+        color: var(--text);
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.88em;
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img src="/icon.svg" alt="MisFinanzas" />
+          <span>MisFinanzas</span>
+        </div>
+        <nav aria-label="Idioma / Language">
+          <a href="#es">Español</a>
+          <a href="#en">English</a>
+          <a href="/" class="back-link">Abrir app / Open app</a>
+        </nav>
+      </header>
+
+      <section id="es" lang="es">
+        <h1>Política de privacidad</h1>
+        <p class="meta">Última actualización: 23 de diciembre de 2026</p>
+        <p>
+          <strong>MisFinanzas</strong> es una herramienta de finanzas personales y del hogar
+          diseñada con enfoque local primero (<em>offline-first</em>). Respetamos la privacidad de
+          cada persona y minimizamos la recopilación de datos al mínimo estrictamente necesario.
+        </p>
+
+        <h2>1. Almacenamiento local primero</h2>
+        <p>
+          Por defecto, la aplicación funciona sin registro ni conexión. Las cuentas, categorías,
+          movimientos, metas, deudas, preferencias y logos comprimidos se guardan únicamente en el
+          dispositivo mediante <code>IndexedDB</code>.
+        </p>
+
+        <h2>2. Sin publicidad ni rastreo</h2>
+        <p>
+          MisFinanzas no muestra anuncios, no utiliza rastreadores de terceros, no vende información
+          y no realiza perfiles de comportamiento ni telemetría publicitaria.
+        </p>
+
+        <h2>3. Sincronización en la nube opcional</h2>
+        <p>
+          Si decides crear una cuenta voluntaria para respaldar o sincronizar tus registros entre
+          dispositivos, se procesan únicamente:
+        </p>
+        <ul>
+          <li>Correo electrónico y credencial de acceso gestionados mediante Supabase Auth.</li>
+          <li>
+            Tus registros financieros (monedas, cuentas, logos comprimidos a <code>96×96</code>,
+            categorías e íconos, movimientos, metas, deudas, recurrencias y preferencias).
+          </li>
+        </ul>
+        <p>
+          Toda comunicación viaja cifrada mediante HTTPS. En la base de datos remota, cada fila está
+          asociada a un identificador de propiedad (<code>owner_id</code>) protegido por políticas
+          de seguridad a nivel de fila (Row-Level Security, RLS) para impedir el acceso cruzado
+          entre cuentas distintas.
+        </p>
+
+        <h2>4. Importación de extractos y respaldos</h2>
+        <p>
+          Los archivos <code>CSV</code>, <code>XLSX</code>, <code>PDF</code> y <code>JSON</code>
+          que importas o exportas se procesan localmente en tu navegador o dispositivo. Los archivos
+          originales no se envían a servidores externos.
+        </p>
+
+        <h2 id="eliminar-cuenta">5. Eliminación de cuenta y datos</h2>
+        <div class="callout">
+          <p>
+            <strong>Eliminación de cuenta en la nube:</strong> abre <strong>Ajustes</strong> →
+            <strong>Sincronización en la nube</strong> → <strong>Eliminar cuenta en la nube</strong>
+            y confirma la acción. Esto elimina de forma permanente tu cuenta de autenticación y
+            todas las filas asociadas en Supabase mediante eliminación en cascada.
+          </p>
+          <p>
+            <strong>Datos locales:</strong> puedes borrar tus registros locales desde el navegador
+            (almacenamiento del sitio), desde la configuración de la aplicación en Android
+            (<em>Borrar datos</em>) o restablecer los ejemplos dentro de <strong>Ajustes</strong>.
+          </p>
+        </div>
+
+        <h2>6. Cambios en esta política</h2>
+        <p>
+          Si en el futuro cambian las prácticas de privacidad, actualizaremos esta página indicando
+          la nueva fecha de revisión.
+        </p>
+      </section>
+
+      <section id="en" lang="en">
+        <h1>Privacy Policy</h1>
+        <p class="meta">Last updated: December 23, 2026</p>
+        <p>
+          <strong>MisFinanzas</strong> is a personal and household finance app built with a
+          local-first (<em>offline-first</em>) architecture. Every person keeps control of their
+          own financial records, and data collection is limited to what is strictly necessary.
+        </p>
+
+        <h2>1. Local-first storage</h2>
+        <p>
+          By default, the app works without creating an account or going online. Accounts,
+          categories, transactions, goals, debts, preferences, and compressed logos are stored only
+          on the device inside <code>IndexedDB</code>.
+        </p>
+
+        <h2>2. No ads or tracking</h2>
+        <p>
+          MisFinanzas contains no advertising, no third-party trackers, no data sales, and no
+          behavioral profiling or marketing telemetry.
+        </p>
+
+        <h2>3. Optional cloud sync</h2>
+        <p>
+          If you voluntarily create an account to back up or sync records across devices, only the
+          following information is processed:
+        </p>
+        <ul>
+          <li>Email address and authentication credential managed by Supabase Auth.</li>
+          <li>
+            Your financial records (currencies, accounts, compressed <code>96×96</code> logos,
+            categories and icons, transactions, goals, debts, recurring rules, and preferences).
+          </li>
+        </ul>
+        <p>
+          All traffic is encrypted in transit over HTTPS. In the remote database, every row belongs
+          to a single owner identifier (<code>owner_id</code>) enforced by Postgres Row-Level
+          Security (RLS) so different accounts cannot read or modify each other's records.
+        </p>
+
+        <h2>4. Statement imports and backups</h2>
+        <p>
+          <code>CSV</code>, <code>XLSX</code>, <code>PDF</code>, and <code>JSON</code> files you
+          import or export are processed locally inside your browser or device. Original files are
+          never uploaded to external servers.
+        </p>
+
+        <h2 id="delete-account">5. Account and data deletion</h2>
+        <div class="callout">
+          <p>
+            <strong>Cloud account deletion:</strong> open <strong>Settings</strong> →
+            <strong>Cloud sync</strong> → <strong>Delete cloud account</strong> and confirm. This
+            permanently deletes your authentication account and cascades deletion across all synced
+            rows in Supabase.
+          </p>
+          <p>
+            <strong>Local data:</strong> you can erase local records anytime via your browser site
+            storage settings, Android app settings (<em>Clear storage</em>), or inside
+            <strong>Settings</strong>.
+          </p>
+        </div>
+
+        <h2>6. Changes to this policy</h2>
+        <p>
+          Any future updates to these privacy practices will be posted on this page with an updated
+          revision date.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

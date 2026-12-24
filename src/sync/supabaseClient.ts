@@ -191,3 +191,26 @@ export async function signOutCloud(): Promise<CloudSignOutResult> {
     return { ok: false, error: extractErrorMessage(error, 'Sign-out failed.') };
   }
 }
+
+/** Permanently deletes the authenticated cloud account and cascades its synced rows. */
+export async function deleteCloudAccount(): Promise<CloudSignOutResult> {
+  const client = getSupabaseClient();
+  if (client === null) {
+    return { ok: false, error: 'Cloud sync is not configured.' };
+  }
+
+  try {
+    const { error } = await client.rpc('delete_my_account');
+    if (error !== null) {
+      return { ok: false, error: extractErrorMessage(error, 'Account deletion failed.') };
+    }
+    try {
+      await client.auth.signOut({ scope: 'local' });
+    } catch {
+      // Best-effort local auth state cleanup after server-side deletion.
+    }
+    return { ok: true };
+  } catch (error: unknown) {
+    return { ok: false, error: extractErrorMessage(error, 'Account deletion failed.') };
+  }
+}
