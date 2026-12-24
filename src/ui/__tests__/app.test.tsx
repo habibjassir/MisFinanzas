@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App.js';
 import { createMemoryRepository } from '../../storage/repository.js';
 import { createSampleSnapshot } from '../../storage/seed.js';
 import type { FinanceSnapshot } from '../../storage/types.js';
-import { deleteCloudAccount } from '../../sync/supabaseClient.js';
+import { deleteCloudAccount, getTurnstileSiteKey } from '../../sync/supabaseClient.js';
 import { SettingsView } from '../views/SettingsView.js';
 
 function createSnapshotWithPrefs(
@@ -880,5 +880,92 @@ describe('App integration flows', () => {
       expect(onDeleteCloudAccount).toHaveBeenCalledTimes(1);
     });
     expect(await screen.findByText('Cuenta en la nube eliminada.')).toBeInTheDocument();
+  });
+
+  it('reads VITE_TURNSTILE_SITE_KEY safely and gates cloud auth with TurnstileWidget', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '   ');
+    expect(getTurnstileSiteKey()).toBeNull();
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', ' 0x4AAAAAA_test_sitekey ');
+    expect(getTurnstileSiteKey()).toBe('0x4AAAAAA_test_sitekey');
+
+    let capturedCallback: ((token: string) => void) | null = null;
+    const resetMock = vi.fn();
+    const removeMock = vi.fn();
+    window.turnstile = {
+      render: vi.fn((_el, opts) => {
+        capturedCallback = opts.callback;
+        return 'widget-1';
+      }),
+      reset: resetMock,
+      remove: removeMock,
+    };
+
+    try {
+      const onSignInCloud = vi.fn().mockResolvedValue({ ok: true as const });
+      const onSignUpCloud = vi.fn().mockResolvedValue({ ok: true as const });
+      const snapshot = createSnapshotWithPrefs({ tourCompleted: true });
+      const { unmount } = render(
+        <SettingsView
+          snapshot={snapshot}
+          outboxCount={0}
+          onSavePreferences={vi.fn().mockResolvedValue(undefined)}
+          onSaveRateTable={vi.fn().mockResolvedValue(undefined)}
+          onClearSampleData={vi.fn().mockResolvedValue(undefined)}
+          onRestoreSampleData={vi.fn().mockResolvedValue(undefined)}
+          onRepeatTour={vi.fn()}
+          onOpenImportStatement={vi.fn()}
+          onExportJson={vi.fn()}
+          onExportCsv={vi.fn()}
+          onRestoreJson={vi.fn().mockResolvedValue({ ok: true as const })}
+          cloudConfigured={true}
+          cloudEmail={null}
+          onSignInCloud={onSignInCloud}
+          onSignUpCloud={onSignUpCloud}
+          onSignOutCloud={vi.fn().mockResolvedValue(undefined)}
+          onSyncNow={vi.fn().mockResolvedValue({ ok: true as const, message: 'OK' })}
+          lastSyncedAt={null}
+          turnstileSiteKey="0x4AAAAAA_test_sitekey"
+        />,
+      );
+
+      expect(screen.getByTestId('turnstile-widget')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+        target: { value: 'cuenta@ejemplo.test' },
+      });
+      fireEvent.change(screen.getByLabelText('Contraseña'), {
+        target: { value: 'clave-segura-123' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+      expect(
+        await screen.findByText('Completa la verificación de seguridad antes de continuar.'),
+      ).toBeInTheDocument();
+      expect(onSignInCloud).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+      expect(onSignUpCloud).not.toHaveBeenCalled();
+
+      await waitFor(() => {
+        expect(capturedCallback).not.toBeNull();
+      });
+      act(() => {
+        capturedCallback!('tok-123');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+      await waitFor(() => {
+        expect(onSignInCloud).toHaveBeenCalledWith(
+          'cuenta@ejemplo.test',
+          'clave-segura-123',
+          'tok-123',
+        );
+        expect(resetMock).toHaveBeenCalledWith('widget-1');
+      });
+
+      unmount();
+      expect(removeMock).toHaveBeenCalledWith('widget-1');
+    } finally {
+      delete window.turnstile;
+    }
   });
 });

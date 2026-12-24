@@ -48,3 +48,4 @@ Para conservar la cuota del repositorio privado (donde `1` minuto de ejecutor Wi
 - Cero secretos en código o en el repositorio; las claves públicas de cliente se inyectan mediante variables de entorno en compilación y los secretos de firma viven únicamente en secretos de GitHub Actions.
 - Sin rutas locales, correos personales ni telemetría invasiva.
 - Cualquier cambio en la capa remota requiere revisión previa de políticas RLS y pruebas de aislamiento entre dos cuentas distintas.
+- La PWA pública aplica cabeceras defensivas (`public/_headers` con CSP estricta) y soporta protección anti-bots opcional mediante **Cloudflare Turnstile** (`VITE_TURNSTILE_SITE_KEY`) validada directamente por Supabase Auth.

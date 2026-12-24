@@ -29,6 +29,7 @@ import type {
   OptionalModuleId,
   ThemeMode,
 } from '../../storage/types.js';
+import { TurnstileWidget } from '../components/TurnstileWidget.js';
 
 export interface SettingsViewProps {
   snapshot: FinanceSnapshot;
@@ -44,12 +45,21 @@ export interface SettingsViewProps {
   onRestoreJson: (jsonText: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   cloudConfigured: boolean;
   cloudEmail: string | null;
-  onSignInCloud: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>;
-  onSignUpCloud: (email: string, password: string) => Promise<{ ok: true; message?: string } | { ok: false; error: string }>;
+  onSignInCloud: (
+    email: string,
+    password: string,
+    captchaToken?: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onSignUpCloud: (
+    email: string,
+    password: string,
+    captchaToken?: string,
+  ) => Promise<{ ok: true; message?: string } | { ok: false; error: string }>;
   onSignOutCloud: () => Promise<void>;
   onDeleteCloudAccount?: () => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
   onSyncNow: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   lastSyncedAt: string | null;
+  readonly turnstileSiteKey?: string | null;
 }
 
 const MODULE_OPTIONS: readonly { id: OptionalModuleId; labelKey: 'set.modInvestments' | 'set.modDebts' | 'set.modGoals' | 'set.modCharts' }[] = [
@@ -91,6 +101,7 @@ export function SettingsView({
   onDeleteCloudAccount,
   onSyncNow,
   lastSyncedAt,
+  turnstileSiteKey,
 }: SettingsViewProps) {
   const { preferences, rateTable, currencies } = snapshot;
   const t = getTranslator(preferences.locale);
@@ -119,6 +130,13 @@ export function SettingsView({
   const [cloudStatus, setCloudStatus] = useState<string | null>(null);
   const [cloudError, setCloudError] = useState<string | null>(null);
   const [confirmDeleteCloud, setConfirmDeleteCloud] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+
+  const normalizedTurnstileKey =
+    typeof turnstileSiteKey === 'string' && turnstileSiteKey.trim().length > 0
+      ? turnstileSiteKey.trim()
+      : null;
 
   useEffect(() => {
     setDraftRates(buildDraftRates(rateTable));
@@ -376,11 +394,18 @@ export function SettingsView({
       setCloudError(t('sync.syncError'));
       return;
     }
+    if (normalizedTurnstileKey !== null && (captchaToken === null || captchaToken.length === 0)) {
+      setCloudError(t('sync.captchaRequired'));
+      return;
+    }
     setCloudBusy(true);
     setCloudError(null);
     setCloudStatus(null);
     try {
-      const res = await onSignInCloud(trimmedEmail, authPassword);
+      const res =
+        captchaToken !== null && captchaToken.length > 0
+          ? await onSignInCloud(trimmedEmail, authPassword, captchaToken)
+          : await onSignInCloud(trimmedEmail, authPassword);
       if (res.ok) {
         setAuthPassword('');
       } else {
@@ -390,6 +415,10 @@ export function SettingsView({
       setCloudError(formatErrorMessage(error, t('sync.syncError')));
     } finally {
       setCloudBusy(false);
+      if (normalizedTurnstileKey !== null) {
+        setCaptchaToken(null);
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -400,11 +429,18 @@ export function SettingsView({
       setCloudError(t('sync.syncError'));
       return;
     }
+    if (normalizedTurnstileKey !== null && (captchaToken === null || captchaToken.length === 0)) {
+      setCloudError(t('sync.captchaRequired'));
+      return;
+    }
     setCloudBusy(true);
     setCloudError(null);
     setCloudStatus(null);
     try {
-      const res = await onSignUpCloud(trimmedEmail, authPassword);
+      const res =
+        captchaToken !== null && captchaToken.length > 0
+          ? await onSignUpCloud(trimmedEmail, authPassword, captchaToken)
+          : await onSignUpCloud(trimmedEmail, authPassword);
       if (res.ok) {
         setAuthPassword('');
         if (res.message) {
@@ -417,6 +453,10 @@ export function SettingsView({
       setCloudError(formatErrorMessage(error, t('sync.syncError')));
     } finally {
       setCloudBusy(false);
+      if (normalizedTurnstileKey !== null) {
+        setCaptchaToken(null);
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -1044,6 +1084,16 @@ export function SettingsView({
                 />
               </div>
             </div>
+
+            {normalizedTurnstileKey !== null ? (
+              <TurnstileWidget
+                siteKey={normalizedTurnstileKey}
+                theme={preferences.theme}
+                locale={preferences.locale}
+                resetKey={turnstileResetKey}
+                onTokenChange={setCaptchaToken}
+              />
+            ) : null}
 
             <div className="flex flex-wrap gap-2.5">
               <button
