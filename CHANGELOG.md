@@ -6,6 +6,8 @@ Todos los cambios notables de **MisFinanzas** se documentan en este archivo sigu
 
 ### Agregado
 
+- Cabeceras de seguridad HTTP (`public/_headers`) con `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `Permissions-Policy` restrictiva.
+- Integración opcional de **Cloudflare Turnstile** sin dependencias adicionales (`VITE_TURNSTILE_SITE_KEY`) en el inicio de acceso y registro con Supabase Auth, con reinicio automático de tokens de un solo uso.
 - Preparación de despliegue web en **Cloudflare Workers Static Assets** (`cloudflare.config.ts`, `cf` y `@cloudflare/vite-plugin`) con enrutamiento SPA y observabilidad habilitada.
 - Íconos y pantallas de inicio reales de la marca para iOS (`apple-touch-icon.png` `180×180`), PWA (`192×192`, `512×512` y `maskable`), Android (ícono adaptativo y *splash* vertical/horizontal) y ficha de Google Play (`icon-512.png` y `feature-graphic-1024x500.png`).
 - Política de privacidad pública bilingüe (`ES`/`EN`) en `/privacy.html` enlazada desde **Ajustes**, con sección explícita de eliminación de cuenta y datos.

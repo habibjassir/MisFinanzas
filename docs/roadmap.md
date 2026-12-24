@@ -69,6 +69,14 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
   - Actualización de `.github/workflows/android-build.yml` (`setup-java@v5`, `versionCode`/`versionName`, recursos nativos de marca y validación estricta de firma en `release-aab`) y guía `docs/lanzamiento-android.md`.
 - **Requerimientos abordados:** `RF-018`, `RF-019`, `RNF-001`, `RNF-005`, `RNF-006`.
 
+### Incremento 008 — Cabeceras de seguridad HTTP y Cloudflare Turnstile
+- **Estado:** `En curso`
+- **Alcance:**
+  - Archivo `public/_headers` con `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `Permissions-Policy`.
+  - Componente opcional `TurnstileWidget` sin dependencias npm adicionales y envío de `captchaToken` en Supabase Auth (`signInWithPassword` / `signUp`) con reinicio automático por token de un solo uso.
+  - Propagación opcional de `VITE_TURNSTILE_SITE_KEY` en `.env.example` y `.github/workflows/android-build.yml`.
+- **Requerimientos abordados:** `RF-018`, `RNF-006`.
+
 ## Fuera de alcance actual
 
 | Elemento | Motivo de exclusión |

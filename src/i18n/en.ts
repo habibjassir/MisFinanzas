@@ -412,5 +412,6 @@ export const en: TranslationDict = {
   'sync.deleteAccountConfirm': 'This permanently removes your sign-in and synced cloud records. Local data on this device will be kept.',
   'sync.deleteAccountSuccess': 'Cloud account deleted.',
   'sync.deleteAccountError': 'Could not delete cloud account.',
+  'sync.captchaRequired': 'Complete the security check before continuing.',
   'set.privacyPolicyLink': 'Privacy policy',
 };
