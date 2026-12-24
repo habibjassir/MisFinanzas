@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+html {
+  scrollbar-gutter: stable;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  background-color: var(--app-bg);
+  color: var(--app-text);
+  font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Quicksand", "Nunito", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition-property: background-color, color;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tab-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ease-craft {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-focus:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.bubble-card {
+  background-color: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--app-card-shadow);
+}
+
+.bubble-tile {
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  box-shadow: var(--app-tile-shadow);
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bubble-tile:hover {
+  opacity: 0.92;
+}
+
+.bubble-tile:active {
+  transform: scale(0.97);
+}
+
+.bubble-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 1px 0 var(--app-halo);
+}
+
+.btn-accent {
+  background-color: var(--app-accent);
+  color: var(--app-accent-fg);
+  border: 1px solid transparent;
+  box-shadow: var(--app-btn-shadow);
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-accent:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.btn-accent:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-accent:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Estimated value badge & accessible tooltip (hover, focus-within, .is-open) */
+.est-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.est-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent);
+  padding: 0 0 1px;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.est-tip {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  z-index: 40;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: var(--app-text);
+  color: var(--app-card);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-shadow: var(--app-card-shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-property: opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.est-wrap:hover .est-tip,
+.est-wrap:focus-within .est-tip,
+.est-wrap.is-open .est-tip {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .bubble-tile:active,
+  .btn-accent:active:not(:disabled) {
+    transform: none;
+  }
+}

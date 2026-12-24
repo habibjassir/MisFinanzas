@@ -5,36 +5,60 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 ## Plan de incrementos
 
 ### Incremento 001 — Docs fundacionales, base del repositorio y núcleo financiero
-- **Estado:** `En curso`
-- **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`) con pruebas basadas en propiedades y casos borde.
-- **Requerimientos abordados:** `RF-001`..`RF-004`, `RF-007`..`RF-009`, `RF-013`, `RNF-004`, `RNF-006`.
+- **Estado:** `Hecho`
+- **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`, `index.ts`) con 25 pruebas en verde basadas en propiedades y casos borde.
+- **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`..`RF-014` (núcleo determinista), `RNF-004`, `RNF-006`.
+- **Seguimientos menores para próximos incrementos:** redondeo decimal de `1.005` en `toMinorUnits`, utilidades compartidas de fechas ISO entre `ledger.ts` y `planning.ts`, resguardo ante `debt.id` duplicados en `computeDebtPayoffPlan` y soporte para notación abreviada `,50` en `parseQuickEntry`.
 
 ### Incremento 002 — Interfaz Bubble, 5 vistas y persistencia offline-first
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho`
 - **Alcance:**
   - Sistema visual Bubble con acabados **Papel Cálido** (por defecto) y **Luminoso**, en Claro y Oscuro.
   - Internacionalización bilingüe `ES`/`EN` con prueba de paridad exacta de claves.
-  - 5 vistas: Inicio (tarjetas pastel + calculadora modal + captura en una línea), Calendario mensual, Cuentas e inversiones (con botón **Cuadrar saldo**), Presupuesto (anillo y metas) y Gráficos.
+  - 5 vistas: Inicio (tarjetas pastel + calculadora modal + captura en una línea), Calendario mensual, Cuentas e inversiones (con botón **Cuadrar saldo**), Presupuesto (anillo y metas) y Gráficos, más Ajustes.
   - Tour guiado inicial con datos de ejemplo borrables en 1 clic.
-  - Persistencia offline-first en IndexedDB y Service Worker PWA instalable en Android, iOS (Safari) y escritorio.
+  - Persistencia offline-first en IndexedDB (Dexie) y Service Worker PWA instalable en Android, iOS (Safari) y escritorio.
 - **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`, `RF-013`, `RF-015`..`RF-017`, `RF-021`, `RF-022`, `RNF-001`..`RNF-003`.
+- **Seguimientos menores para próximos incrementos:** alinear claves `categories.*` de `src/storage/seed.ts` hacia `cat.*` (actualmente normalizadas al mostrar en `src/App.tsx`), formularios de alta de compras a cuotas y reglas recurrentes, y gráfico histórico de patrimonio neto.
 
 ### Incremento 003 — Sincronización híbrida opcional con Supabase, importación y exportación
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho`
 - **Alcance:**
-  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id`.
-  - Cola de sincronización offline y resolución determinista de conflictos.
-  - Importador de extractos `CSV`, `Excel` y `PDF` con vista previa, detección de duplicados y auto-categorización.
-  - Exportación e importación de respaldo abierto en `JSON` y `CSV`.
-- **Requerimientos abordados:** `RF-011`, `RF-018`..`RF-020`.
+  - Autenticación opcional y esquema Postgres con políticas RLS por `owner_id` (`supabase/migrations/0001_initial_schema.sql`, validado en vivo con `anon` bloqueado en las 9 tablas y prueba entre 2 cuentas).
+  - Cola de sincronización offline y resolución determinista de conflictos LWW con lápidas (`src/sync/`).
+  - Importador de extractos `CSV`, `Excel` (`read-excel-file`) y `PDF` (`pdfjs-dist`) con carga perezosa, vista previa, detección de duplicados y auto-categorización ES/EN (`src/importExport/`).
+  - Exportación e importación de respaldo abierto en `JSON` y `CSV` con confirmación previa.
+  - Modales base para agregar cuentas, registrar transferencias internas (incluyendo multi-moneda) y crear metas de ahorro.
+- **Requerimientos abordados:** `RF-004`, `RF-007`, `RF-011`, `RF-012`, `RF-018`..`RF-020`.
+- **Seguimientos menores para próximos incrementos:** ambigüedad de coma simple (`"48,500"`) cuando `decimals === 0`, verificación remota RLS con dos cuentas independientes en Supabase, edición/eliminación de cuentas y metas en interfaz y editor visual de reglas de auto-categorización.
 
 ### Incremento 004 — Planificador de deudas, inversiones avanzadas y Capacitor Android
-- **Estado:** `Pendiente`
+- **Estado:** `Hecho`
 - **Alcance:**
-  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con proyecciones marcadas como `Estimado`.
-  - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers.
-  - Integración de Capacitor y workflow bajo demanda en GitHub Actions para generar `.aab`/`.apk` destinados a Google Play Store.
-- **Requerimientos abordados:** `RF-014`, `RF-023`, `RNF-005`.
+  - Comparador de pago de deudas (**avalancha** vs. **bola de nieve**) con gestión completa de deudas y proyecciones marcadas como `~Estimado`.
+  - Métricas avanzadas para cuentas de alto rendimiento e inversiones/brokers (`src/domain/analytics.ts`).
+  - Gráfico SVG de evolución histórica de patrimonio neto (ventana de 6 meses).
+  - Edición y eliminación con confirmación en dos pasos de cuentas, metas y deudas, más trampa/restauración de foco accesible en todos los modales.
+  - Integración de Capacitor y workflow manual bajo demanda en GitHub Actions (`.github/workflows/android-build.yml`, `ubuntu-latest`) para generar `.apk`/`.aab`.
+- **Requerimientos abordados:** `RF-004`, `RF-012`, `RF-014`, `RF-016`, `RF-023`, `RNF-002`, `RNF-005`.
+
+### Incremento 005 — Cajitas de categorías personalizables y variables Supabase en Android
+- **Estado:** `Hecho`
+- **Alcance:**
+  - Botón discreto `Editar` / `Listo` en **Inicio** y cajita punteada `+ Agregar` en **Gastos** e **Ingresos**.
+  - Modal `CategoryModal` para crear, editar (nombre, tipo, 11 colores/íconos pastel y presupuesto mensual opcional) y eliminar cajitas con confirmación en dos pasos conservando el historial de movimientos.
+  - Método `deleteCategory` en `FinanceRepository` (IndexedDB y memoria) con cola `syncOutbox`.
+  - Soporte opcional de `vars.VITE_SUPABASE_URL` y `vars.VITE_SUPABASE_PUBLISHABLE_KEY` en `.github/workflows/android-build.yml` (manteniendo pruebas unitarias aisladas sin variables de nube).
+- **Requerimientos abordados:** `RF-005`, `RF-012`, `RF-018`, `RNF-005`.
+
+### Incremento 006 — Logos/fotos de cuentas y catálogo curado de íconos y emojis
+- **Estado:** `Hecho`
+- **Alcance:**
+  - Subida de imagen/foto para cuentas bancarias, tarjetas y brokers con recorte circular automático con ajuste inteligente (`cover`/`contain`) y compresión automática `96×96` px WebP/JPEG offline (rechazando `SVG`), más 10 íconos rápidos predefinidos y componente `AccountLogo`.
+  - Catálogo ligero precargado con **80 íconos vectoriales** (`lucide-react`, *tree-shaking*) y **88 emojis nativos** organizados en 8 categorías, con pestañas separadas de color pastel e ícono/emoji en `CategoryModal`.
+  - Migración aditiva `supabase/migrations/0002_account_logos_and_category_icons.sql` (`logo_url`, `icon_key`) y soporte compatible hacia atrás en `syncEngine.ts`.
+- **Requerimientos abordados:** `RF-004`, `RF-005`, `RF-018`, `RF-021`.
+- **Seguimientos para próximos incrementos (Incremento 007):** formularios de reglas recurrentes y compras a cuotas, editor visual de reglas de auto-categorización de extractos, prefijo `~` en `Cambio 6 meses` de `ChartsView` y actualización de acciones GitHub a `setup-java@v5` / Node 24.
 
 ## Fuera de alcance actual
 

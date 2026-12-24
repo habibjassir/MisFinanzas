@@ -1,6 +1,6 @@
 # Incremento 001: Docs fundacionales, base del repositorio y núcleo financiero
 
-- **Estado:** En curso (Wave 1 completada)
+- **Estado:** Hecho (pendiente de PR)
 - **Rama:** `feature/001-docs-y-nucleo-financiero`
 - **PR:** Pendiente
 - **Fecha:** 2026-12-18
@@ -15,8 +15,8 @@ Establecer la documentación fundacional de **MisFinanzas**, registrar las cuatr
 - Documentación base en `docs/`: visión, requerimientos, dominio, diseño, arquitectura y roadmap.
 - Cuatro ADR en `docs/decisiones/`.
 - Contratos del dominio en `src/domain/contracts.ts`.
-- Módulos puros en `src/domain/`: `money.ts`, `ledger.ts` y `planning.ts`.
-- Suite de pruebas deterministas por casos borde y propiedades invariantes.
+- Módulos puros en `src/domain/`: `money.ts`, `ledger.ts`, `planning.ts` y barril público `index.ts`.
+- Suite de pruebas deterministas por casos borde y propiedades invariantes (`vitest` + `fast-check`).
 - Comandos de verificación local: `npm run typecheck`, `npm test` y `npm run verify`.
 
 ### Excluido
@@ -40,10 +40,24 @@ El núcleo financiero se divide en un archivo de contratos compartidos y tres m�
 - `Transaction`: movimiento contable (`income`, `expense`, `transfer`, `adjustment`), fecha, cuenta(s), categoría/subcategoría, monto `Money`, descripción y vínculo opcional a regla recurrente o plan de cuotas.
 - `RecurrenceRule`: definición periódica (frecuencia, fecha de inicio/fin opcional, plantilla de movimiento) para nómina, renta, suscripciones, facturas y cuotas.
 
-### Módulos puros
-1. `src/domain/money.ts`: creación validada y aritmética segura en `minorUnits`, comparación, conversión explícita con `ExchangeRateTable` (produciendo `MeasuredValue` marcado como `estimated`), reparto exacto de cuotas sin pérdida de centavos y utilidades de monedas ISO-4217/personalizadas.
-2. `src/domain/ledger.ts`: cálculo de saldos por cuenta, totalización de ingresos/gastos evitando doble conteo en transferencias internas, cálculo de ajuste de cuadre (**Cuadrar saldo**) y proyección de patrimonio respetando la regla de no mezclar `actual` con `estimated`.
-3. `src/domain/planning.ts`: expansión determinista de `RecurrenceRule` en un rango de fechas y cálculo de métricas de decisión (*Disponible real*, tasa de ahorro y meses de fondo de emergencia).
+### Módulos puros y exportaciones públicas (`src/domain/index.ts`)
+1. `src/domain/money.ts`:
+   - `DEFAULT_CURRENCIES` (catálogo inicial con `COP`, `USD`, `EUR` y `MXN`), `registerCustomCurrency`.
+   - `createMoney`, `toMinorUnits`, `fromMinorUnits`, `addMoney`, `subtractMoney`, `formatMoney`.
+   - `convertMoney` (degrada a `basis: 'estimated'` al convertir entre monedas distintas) y `splitInstallments` (reparto exacto de cuotas sin pérdida de unidades mínimas).
+   - `evaluateCalculatorExpression` (evaluador aritmético seguro por descenso recursivo) y `parseQuickEntry` (parser bilingüe ES/EN con moneda, tipo, `@cuenta` y `#categoría`).
+2. `src/domain/ledger.ts`:
+   - `computeAccountBalances` (saldos por cuenta a partir del saldo inicial y movimientos ordenados).
+   - `computeMonthlyFlow` (ingresos, gastos, neto y volumen de transferencias sin doble conteo).
+   - `computeReconciliationAdjustment` (ajuste determinista para cuadrar saldo observado).
+   - `computeCreditCardStatement` (corte, fecha límite de pago sin intereses, cargos, pagos y cupo disponible).
+   - `computeNetWorth` (consolidación multimoneda de activos, pasivos y patrimonio neto con degradación a `estimated` ante cualquier conversión).
+3. `src/domain/planning.ts`:
+   - `generateDueOccurrences` (expansión determinista de recurrencias diarias, semanales, mensuales y anuales con ajuste a fin de mes y años bisiestos).
+   - `computeSafeToSpend` (cálculo exacto de *Disponible real* marcado como `estimated`).
+   - `computeFinancialMetrics` (tasa de ahorro `actual` y meses de fondo de emergencia `estimated` con resguardo ante división por cero).
+   - `projectGoalCompletion` (progreso y meses estimados para metas de ahorro).
+   - `computeDebtPayoffPlan` (simulación mensual `avalanche` vs. `snowball` con reinversión de cuotas liberadas).
 
 ## Estrategia de pruebas
 
@@ -56,6 +70,19 @@ Las pruebas del núcleo son 100% deterministas (sin red, sin reloj real implíci
   - Cualquier conversión de moneda o cálculo basado en promedios/proyecciones degrada explícitamente el resultado a `estimated`.
   - Ninguna operación produce valores `NaN`, infinitos ni decimales en `minorUnits`.
 - **Casos borde:** montos en cero, montos negativos permitidos solo donde corresponde, división entre una sola cuota, tasas faltantes o inválidas, ingresos en cero al calcular tasa de ahorro y gasto promedio en cero al calcular meses de fondo de emergencia.
+
+## Evidencia de verificación
+
+- `npm run typecheck` -> código de salida `0` (TypeScript estricto sin errores).
+- `npm test` -> código de salida `0` (`4` suites / `29` pruebas en verde con `vitest` + `fast-check`, incluyendo pruebas de regresión para casos borde y smoke test del barril `src/domain/index.ts`).
+- Verificación formal del núcleo determinista: 12 leyes en verde, estado `SEALED`, sin hallazgos bloqueantes.
+- Ajustes de revisión atendidos: comparación numérica de fechas en recurrencias `daily` y `weekly` (soporta límite `'9999-12-31'`), límite de profundidad de paréntesis (`64`) y manejo iterativo de operadores unarios en `evaluateCalculatorExpression`.
+
+### Mejoras menores para incrementos futuros
+- Revisar el redondeo decimal en `toMinorUnits` para casos límite de punto flotante binario (por ejemplo `1.005`).
+- Extraer utilidades compartidas de fechas ISO entre `src/domain/ledger.ts` y `src/domain/planning.ts` para evitar duplicación.
+- Agregar validación explícita contra `debt.id` duplicados en `computeDebtPayoffPlan`.
+- Soportar la notación abreviada `,50` en el parser de montos de `parseQuickEntry`.
 
 ## Cómo verificarlo
 
