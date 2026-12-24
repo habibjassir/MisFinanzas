@@ -407,4 +407,10 @@ export const en: TranslationDict = {
   'iconGroup.fun': 'Fun',
   'iconGroup.family': 'Family',
   'iconGroup.finance': 'Finance',
+  // Privacy policy & cloud account deletion
+  'sync.deleteAccountBtn': 'Delete cloud account',
+  'sync.deleteAccountConfirm': 'This permanently removes your sign-in and synced cloud records. Local data on this device will be kept.',
+  'sync.deleteAccountSuccess': 'Cloud account deleted.',
+  'sync.deleteAccountError': 'Could not delete cloud account.',
+  'set.privacyPolicyLink': 'Privacy policy',
 };

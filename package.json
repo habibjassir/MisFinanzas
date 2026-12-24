@@ -9,11 +9,13 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "npm run typecheck && npm test && npm run build"
+    "verify": "npm run typecheck && npm test && npm run build",
+    "deploy": "cf deploy"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^8.7.1",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -21,6 +23,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "cf": "^1.4.0",
     "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.0.0",
     "jsdom": "^31.3.0",

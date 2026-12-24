@@ -21,6 +21,7 @@ import type {
   FinanceSnapshot,
 } from './storage/types.js';
 import {
+  deleteCloudAccount,
   getActiveOwnerId,
   getSupabaseClient,
   isCloudConfigured,
@@ -433,6 +434,18 @@ export function App({ repository }: AppProps) {
     setCloudEmail(null);
   }, []);
 
+  const handleDeleteCloudAccount = useCallback(async (): Promise<
+    { ok: true } | { ok: false; error: string }
+  > => {
+    const res = await deleteCloudAccount();
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    setCloudEmail(null);
+    setLastSyncedAt(null);
+    return { ok: true };
+  }, []);
+
   const handleSyncNow = useCallback(async (): Promise<
     { ok: true; message: string } | { ok: false; error: string }
   > => {
@@ -631,6 +644,7 @@ export function App({ repository }: AppProps) {
           onSignInCloud={handleSignInCloud}
           onSignUpCloud={handleSignUpCloud}
           onSignOutCloud={handleSignOutCloud}
+          onDeleteCloudAccount={handleDeleteCloudAccount}
           onSyncNow={handleSyncNow}
           lastSyncedAt={lastSyncedAt}
         />

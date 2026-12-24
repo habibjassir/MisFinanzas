@@ -6,6 +6,8 @@ import { App } from '../../App.js';
 import { createMemoryRepository } from '../../storage/repository.js';
 import { createSampleSnapshot } from '../../storage/seed.js';
 import type { FinanceSnapshot } from '../../storage/types.js';
+import { deleteCloudAccount } from '../../sync/supabaseClient.js';
+import { SettingsView } from '../views/SettingsView.js';
 
 function createSnapshotWithPrefs(
   overrides: Partial<FinanceSnapshot['preferences']> = {},
@@ -825,5 +827,58 @@ describe('App integration flows', () => {
     });
     saved = await repo.loadSnapshot();
     expect(saved.accounts.find((a) => a.id === 'acc-bank-main')?.logo).toBeUndefined();
+  });
+
+  it('shows the privacy policy link in SettingsView', async () => {
+    const repo = createMemoryRepository(createSnapshotWithPrefs({ tourCompleted: true }));
+    render(<App repository={repo} />);
+
+    await screen.findByRole('button', { name: /Comida/i });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ajustes' })[0]!);
+
+    const privacyLink = await screen.findByRole('link', { name: 'Política de privacidad' });
+    expect(privacyLink).toHaveAttribute('href', '/privacy.html');
+  });
+
+  it('requires two-step confirmation for cloud account deletion and guards unconfigured client', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', '');
+    const unconfiguredResult = await deleteCloudAccount();
+    expect(unconfiguredResult.ok).toBe(false);
+
+    const onDeleteCloudAccount = vi.fn().mockResolvedValue({ ok: true as const });
+    const snapshot = createSnapshotWithPrefs({ tourCompleted: true });
+    render(
+      <SettingsView
+        snapshot={snapshot}
+        outboxCount={0}
+        onSavePreferences={vi.fn().mockResolvedValue(undefined)}
+        onSaveRateTable={vi.fn().mockResolvedValue(undefined)}
+        onClearSampleData={vi.fn().mockResolvedValue(undefined)}
+        onRestoreSampleData={vi.fn().mockResolvedValue(undefined)}
+        onRepeatTour={vi.fn()}
+        onOpenImportStatement={vi.fn()}
+        onExportJson={vi.fn()}
+        onExportCsv={vi.fn()}
+        onRestoreJson={vi.fn().mockResolvedValue({ ok: true as const })}
+        cloudConfigured={true}
+        cloudEmail="cuenta@ejemplo.test"
+        onSignInCloud={vi.fn().mockResolvedValue({ ok: true as const })}
+        onSignUpCloud={vi.fn().mockResolvedValue({ ok: true as const })}
+        onSignOutCloud={vi.fn().mockResolvedValue(undefined)}
+        onDeleteCloudAccount={onDeleteCloudAccount}
+        onSyncNow={vi.fn().mockResolvedValue({ ok: true as const, message: 'OK' })}
+        lastSyncedAt={null}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta en la nube' }));
+    expect(onDeleteCloudAccount).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar eliminación' }));
+    await waitFor(() => {
+      expect(onDeleteCloudAccount).toHaveBeenCalledTimes(1);
+    });
+    expect(await screen.findByText('Cuenta en la nube eliminada.')).toBeInTheDocument();
   });
 });
