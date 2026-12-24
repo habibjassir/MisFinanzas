@@ -1,8 +1,8 @@
 # Incremento 006: Logos/fotos de cuentas y catálogo curado de íconos y emojis
 
-- **Estado:** Hecho (pendiente de PR)
+- **Estado:** Hecho
 - **Rama:** `feature/006-logos-cuentas-iconos-categorias`
-- **PR:** Pendiente
+- **PR:** #6
 - **Fecha:** 2026-12-23
 
 ## Objetivo

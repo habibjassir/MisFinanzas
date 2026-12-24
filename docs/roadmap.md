@@ -5,13 +5,13 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 ## Plan de incrementos
 
 ### Incremento 001 — Docs fundacionales, base del repositorio y núcleo financiero
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:** Documentación fundacional, 4 ADR iniciales, configuración de TypeScript y pruebas, y núcleo financiero determinista (`src/domain/contracts.ts`, `money.ts`, `ledger.ts`, `planning.ts`, `index.ts`) con 25 pruebas en verde basadas en propiedades y casos borde.
 - **Requerimientos abordados:** `RF-001`..`RF-010`, `RF-012`..`RF-014` (núcleo determinista), `RNF-004`, `RNF-006`.
 - **Seguimientos menores para próximos incrementos:** redondeo decimal de `1.005` en `toMinorUnits`, utilidades compartidas de fechas ISO entre `ledger.ts` y `planning.ts`, resguardo ante `debt.id` duplicados en `computeDebtPayoffPlan` y soporte para notación abreviada `,50` en `parseQuickEntry`.
 
 ### Incremento 002 — Interfaz Bubble, 5 vistas y persistencia offline-first
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:**
   - Sistema visual Bubble con acabados **Papel Cálido** (por defecto) y **Luminoso**, en Claro y Oscuro.
   - Internacionalización bilingüe `ES`/`EN` con prueba de paridad exacta de claves.
@@ -52,9 +52,9 @@ Este documento ordena la evolución de **MisFinanzas** en incrementos pequeños,
 - **Requerimientos abordados:** `RF-005`, `RF-012`, `RF-018`, `RNF-005`.
 
 ### Incremento 006 — Logos/fotos de cuentas y catálogo curado de íconos y emojis
-- **Estado:** `Hecho (pendiente de PR)`
+- **Estado:** `Hecho`
 - **Alcance:**
-  - Subida de imagen/foto para cuentas bancarias, tarjetas y brokers con recorte cuadrado y compresión automática `96×96` px WebP/JPEG offline (rechazando `SVG`), más 10 íconos rápidos predefinidos y componente `AccountLogo`.
+  - Subida de imagen/foto para cuentas bancarias, tarjetas y brokers con recorte circular automático con ajuste inteligente (`cover`/`contain`) y compresión automática `96×96` px WebP/JPEG offline (rechazando `SVG`), más 10 íconos rápidos predefinidos y componente `AccountLogo`.
   - Catálogo ligero precargado con **80 íconos vectoriales** (`lucide-react`, *tree-shaking*) y **88 emojis nativos** organizados en 8 categorías, con pestañas separadas de color pastel e ícono/emoji en `CategoryModal`.
   - Migración aditiva `supabase/migrations/0002_account_logos_and_category_icons.sql` (`logo_url`, `icon_key`) y soporte compatible hacia atrás en `syncEngine.ts`.
 - **Requerimientos abordados:** `RF-004`, `RF-005`, `RF-018`, `RF-021`.
